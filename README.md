@@ -19,7 +19,7 @@ the same seller PSDT byte for byte from its own node, and any wallet can fill th
 | **Fill** | One transaction, with the seller's signature on `in[1]`/`out[1]` and the dog on any buyer output. The fill is the settlement |
 | **Guarantees** | The seller's net payout is enforced by signature. Royalties and venue fees are declared on the order and **verified** by indexers, not enforced. See [what is guaranteed vs verified](security.md#21-what-is-guaranteed-vs-verified) |
 | **Chain** | Dogecoin |
-| **License** | [MIT](LICENSE) |
+| **License** | [CC0 1.0](LICENSE) (public domain) |
 
 ÐMP is **not** a token standard. It governs how unique Doginals are listed and traded. Fungibles
 stay on Ðunes and Treats.
