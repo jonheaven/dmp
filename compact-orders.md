@@ -1332,7 +1332,7 @@ upgrading.
 ## 18. Compact OP_RETURN carrier (`0xD2`)
 
 New compact ÐMP data carried in an OP_RETURN uses one binary protocol code byte, not a text marker.
-`0xD2` is allocated to ÐMP in the protocol-code table (kept in `doginals/spec`) (`0xD0` Ðunes, `0xD1` Ðalkanes,
+`0xD2` is allocated to ÐMP in the protocol-code table (kept in `dogespecs/spec`) (`0xD0` Ðunes, `0xD1` Ðalkanes,
 `0xD2` ÐMP). This section defines the framing. It defines no kinds yet: each future kind is added by
 amending this section, with its own vectors.
 
@@ -1367,7 +1367,7 @@ dogex: `dmp_v2::parse_carrier` and `op_return_kind` `"dmp-d2"` (informative).
 
 These strict rules apply only to `0xD2` carriers. They do not apply to, and do not change, any existing
 marker-based protocol (`dmp2`, DogeTag Offers `Ð:𝕏`/`Ð:X`, Ðialog, Ðignal, ÐSig, ÐPulse and the
-others listed in the protocol-code table (kept in `doginals/spec`)), whose migration, if any, is a separate decision.
+others listed in the protocol-code table (kept in `dogespecs/spec`)), whose migration, if any, is a separate decision.
 No new text (`Ð:`) markers are added by ÐMP.
 
 Vectors: `carrier[]`.
