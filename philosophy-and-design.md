@@ -16,7 +16,7 @@ The canonical name of this ecosystem and protocol direction is Doginals.
 
 This project intentionally draws a line between two cultural models:
 
-- The pre-Dogenals legacy model (I for I): centralized control, gatekeeping, and extraction.
+- The pre-metaprotocol legacy model (I for I): centralized control, gatekeeping, and extraction.
 - Doginals (this project): E for Everyone, open source, permissionless participation, and transparent rules.
 
 The point is not cosmetic branding. The point is governance philosophy encoded into protocol and product behavior.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dogenals.org/schemas/dmp-offer-signal-decoded.json",
+  "$id": "https://doginals.lol/schemas/dmp-offer-signal-decoded.json",
   "title": "ÐMP DogeTag Offer Decoded Payload",
   "type": "object",
   "additionalProperties": false,
