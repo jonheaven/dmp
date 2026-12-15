@@ -544,6 +544,12 @@ Dogecoin Core relays at most **one** OP_RETURN output per transaction, up to 80 
   `"json:<k>"` when the data parses as a JSON object, with `<k>` its lexicographically smallest key
   (e.g. `"json:mkt"` for `{"mkt":…}`), and `"dmp-d2"` for a well-formed version-1 `0xD2` carrier (§18).
   It is `"other"` for anything else and absent/`null` when there is no OP_RETURN.
+- **Gift note (OPTIONAL).** A fill that delivers the inscription to someone other than the payer MAY
+  carry a short UTF-8 note as a third push on the venue tag:
+  `OP_RETURN PUSH("dmp2") PUSH(<venue scriptPubKey>) PUSH(<note>)`. With a P2PKH venue that leaves
+  47 bytes for the note inside the 80-byte limit. A fill with no venue tag MAY carry the note alone
+  (`OP_RETURN PUSH(<note>)`, `op_return_kind:"other"`). Indexers read the venue from the first two pushes
+  and MUST ignore anything after them; the note never affects validity or any flag.
 
 - **Open question (tag-free venue check).** Without a `dmp2` tag an indexer cannot tell which output, if
   any, is the settlement-venue fee: the order names no venue address, and any extra output may be buyer
