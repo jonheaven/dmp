@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 100" role="img" aria-label="ÐMP, Doginals Marketplace Protocol">
+  <path fill="#111111" fill-rule="evenodd" d="M10.4 8H48A42 42 0 0 1 48 92H10.4Z M48.6 22.5H50A26.5 26.5 0 0 1 50 75.5H48.6Z M22.6 22.5L44.6 30.2V82.3L22.6 74.6Z"/>
+  <path fill="#C2A633" d="M10.4 34.9L44.6 52.3L61.6 44.6V51.4L44.6 59.1L10.4 41.7Z"/>
+  <path fill="#111111" d="M98 92V8H113L133 52L153 8H168V92H155V36L139 72H127L111 36V92Z"/>
+  <path fill="#111111" fill-rule="evenodd" d="M176 8H204A24 24 0 0 1 204 56H189V92H176Z M189 21V43H204A11 11 0 0 0 204 21Z"/>
+  <text x="246" y="38" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="1.5" fill="#111111">DOGINALS</text>
+  <text x="246" y="59" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="1.5" fill="#111111">MARKETPLACE</text>
+  <text x="246" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="1.5" fill="#111111">PROTOCOL</text>
+</svg>
