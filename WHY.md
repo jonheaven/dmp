@@ -111,6 +111,7 @@ how most Doginals trading works today.
 | Rules | Terms of service, changeable any time | A public spec with test vectors; changes need an activation height |
 | Data access | API keys, rate limits | Read the chain |
 | Lock-in | Collections and traders follow the book | The book belongs to everyone; venues compete on product |
+| Sales and volume | Whatever the venue reports | Only fills that settled on chain; anyone can check any claimed sale |
 
 **Where a closed book still wins, honestly:** private offers that never become public, instant
 off-chain edits without any network fee, and curation or moderation of what is shown. ÐMP keeps those
@@ -144,6 +145,16 @@ it. A shared off-chain relay needs a spam filter, and a spam filter is a gatekee
 is a spam filter with no gatekeeper. It also gives every indexer the same order of events and keeps
 the order alive if the venue disappears. At about 0.01 Ð, publishing costs a tiny fraction of a
 percentage fee on a typical sale.
+
+**Can't people fake volume by selling to themselves?**
+They can make a real sale between two of their own wallets; no protocol can stop that. What ÐMP
+removes is the cheaper lie: a sale that never happened. Every ÐMP sale is a transaction anyone can
+check, so claimed volume either matches the chain or it does not. Self-trades also leave fingerprints
+on chain, and the reference indexer flags them (informative, not consensus): the seller funded the
+buyer's coins, the dog went back to a wallet that sold it, or the same two wallets keep trading. A
+venue can also flag a sale between two wallets that prove the same identity. A flagged sale still
+counts as a sale; it is left out of "real volume", and every flag comes with the transactions behind
+it.
 
 **Is the PSBT on chain?**
 No. Only the signature, the price and a reference to the dog. The PSBT is rebuilt by each indexer from
