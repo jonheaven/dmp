@@ -222,73 +222,77 @@
   ],
   "carrier": [
     {
-      "name": "d2-v1-minimal",
-      "spk_hex": "6a01d2010102ff00",
+      "name": "ask-shape",
+      "spk_hex": "6a4c50d211abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
       "expect": {
         "result": "ok",
-        "kind": 255,
-        "body_hex": "00",
+        "version": 1,
+        "kind": 1,
+        "body_hex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
         "is_dogetag": true
       }
     },
     {
-      "name": "d2-v1-max-payload",
-      "spk_hex": "6a01d201014b10abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "name": "unknown-kind",
+      "spk_hex": "6a03d21fff",
       "expect": {
         "result": "ok",
-        "kind": 16,
-        "body_hex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+        "version": 1,
+        "kind": 15,
+        "body_hex": "ff",
         "is_dogetag": true
       }
     },
     {
-      "name": "d2-version-as-op1",
-      "note": "OP_1 instead of the direct push 01 01: void",
-      "spk_hex": "6a01d25102ff00",
-      "expect": {
-        "result": "void",
-        "is_dogetag": true
-      }
-    },
-    {
-      "name": "d2-code-pushdata1",
-      "note": "code pushed with OP_PUSHDATA1: not a candidate (prefix differs), plain Dogetag",
-      "spk_hex": "6a4c01d2010102ff00",
-      "expect": {
-        "result": "not-candidate",
-        "is_dogetag": true
-      }
-    },
-    {
-      "name": "d2-payload-pushdata1",
-      "note": "non-minimal payload push: void",
-      "spk_hex": "6a01d201014c02ff00",
-      "expect": {
-        "result": "void",
-        "is_dogetag": true
-      }
-    },
-    {
-      "name": "d2-trailing-push",
-      "note": "extra push after the payload: void",
-      "spk_hex": "6a01d2010102ff0001aa",
-      "expect": {
-        "result": "void",
-        "is_dogetag": true
-      }
-    },
-    {
-      "name": "d2-unknown-version",
-      "note": "version 0x02 is not defined: ignored",
-      "spk_hex": "6a01d2010202ff00",
+      "name": "unknown-version",
+      "spk_hex": "6a03d221ff",
       "expect": {
         "result": "unknown-version",
         "is_dogetag": true
       }
     },
     {
+      "name": "non-minimal-push",
+      "spk_hex": "6a4c03d211ff",
+      "expect": {
+        "result": "void",
+        "is_dogetag": true
+      }
+    },
+    {
+      "name": "trailing-opcode",
+      "spk_hex": "6a03d211ff00",
+      "expect": {
+        "result": "void",
+        "is_dogetag": true
+      }
+    },
+    {
+      "name": "truncated",
+      "spk_hex": "6a05d211ff",
+      "expect": {
+        "result": "void",
+        "is_dogetag": true
+      }
+    },
+    {
+      "name": "too-long",
+      "spk_hex": "6a4c51d211ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "expect": {
+        "result": "void",
+        "is_dogetag": true
+      }
+    },
+    {
+      "name": "old-three-push-framing",
+      "spk_hex": "6a01d2010102ff00",
+      "expect": {
+        "result": "void",
+        "is_dogetag": true
+      }
+    },
+    {
       "name": "d0-dune-untouched",
-      "note": "other protocol codes are not ÐMP candidates",
       "spk_hex": "6a01d0010205aabbccddee",
       "expect": {
         "result": "not-candidate",

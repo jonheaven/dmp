@@ -1,0 +1,615 @@
+{
+ "spec": "compact-orders.md §18, §20",
+ "network": "dogecoin-regtest",
+ "unit_koinu": 100000,
+ "generated_by": "reference/dmp_binary.py gen",
+ "keys": {
+  "seller": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+  "buyer": "03d01115d548e7561b15c38f004d734633687cf4419620095bc5b0f47070afe85a",
+  "other": "03f28773c2d975288bc7d1d205c3748651b075fbc6610e58cddeeddf8f19405aa8",
+  "creator": "03499fdf9e895e719cfd64e67f07d38e3226aa7b63678949e6e49b241a60e823e4",
+  "note": "private keys are the scalars 11, 12, 13, 14: test only"
+ },
+ "dog": {
+  "parent_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0403646f67ffffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac404b4c00000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+  "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+  "vout": 0,
+  "value": 100000,
+  "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac",
+  "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0"
+ },
+ "asks": [
+  {
+   "name": "ask-basic",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 1,
+    "locktime": 0,
+    "pending": false,
+    "sighash": "f2fd6915c5731dc38aac6494c0a11a36a45950334f6361c7a2f2467e43e762b6",
+    "sig_der_hex": "3045022100c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad022077750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+    "template_tx_hex": "020000000200000000000000000000000000000000000000000000000000000000000000000000000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000ffffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "3045022100c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad022077750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e83",
+     "ts": 1790000000
+    },
+    "link": "0hFYxP1-6_cAARAnAAAAAMAXx4FJscDRqeeOWamNhMTyagtUn6ySoCX8R_sTliitd3UFacaIr5yqzu8z36pJGxgCk7ARZ6l9pupQWoj2wA4"
+   }
+  },
+  {
+   "name": "ask-slot-3",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf700031027000000000fcdb7e6cbd95e91b6c47e857c280991bdf7cb7fa3535289fe9e07ccf59006773b88418a7f31ce8cd7a12b431b446752bd2ae25d8237f089259bb06f4b9f40f6",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 3,
+    "locktime": 0,
+    "pending": false,
+    "sighash": "baed0e849f3ea06ff938d5d1680a9765bd8f9ee4330dae996aa045a46b4834fc",
+    "sig_der_hex": "304402200fcdb7e6cbd95e91b6c47e857c280991bdf7cb7fa3535289fe9e07ccf590067702203b88418a7f31ce8cd7a12b431b446752bd2ae25d8237f089259bb06f4b9f40f6",
+    "template_tx_hex": "020000000400000000000000000000000000000000000000000000000000000000000000000000000000feffffff00000000000000000000000000000000000000000000000000000000000000000100000000feffffff00000000000000000000000000000000000000000000000000000000000000000200000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000ffffffff04a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288aca0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288aca0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "304402200fcdb7e6cbd95e91b6c47e857c280991bdf7cb7fa3535289fe9e07ccf590067702203b88418a7f31ce8cd7a12b431b446752bd2ae25d8237f089259bb06f4b9f40f683",
+     "ts": 1790000000,
+     "slot": 3
+    },
+    "link": "0hFYxP1-6_cAAxAnAAAAAA_Nt-bL2V6RtsR-hXwoCZG998t_o1NSif6eB8z1kAZ3O4hBin8xzozXoStDG0RnUr0q4l2CN_CJJZuwb0ufQPY"
+   }
+  },
+  {
+   "name": "ask-timed-pending",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf700011027000024048c1566b2f7a89701adbfb99bdc02f1b0cdddf7fa5e9bfdf912f9c48b3e35b62d49ec2df254950af2bdd780213b091ae8b430ea7c789d5d9fbaa7421703870983",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "note": "lock > carrier height: pending until block L",
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 1,
+    "locktime": 1060,
+    "pending": true,
+    "sighash": "406d3d87903ae83d7f9644e3d6ee94ca0c80465880e7dd0b6f40d3aabe343fc0",
+    "sig_der_hex": "30450221008c1566b2f7a89701adbfb99bdc02f1b0cdddf7fa5e9bfdf912f9c48b3e35b62d022049ec2df254950af2bdd780213b091ae8b430ea7c789d5d9fbaa7421703870983",
+    "template_tx_hex": "020000000200000000000000000000000000000000000000000000000000000000000000000000000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000feffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac24040000",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "30450221008c1566b2f7a89701adbfb99bdc02f1b0cdddf7fa5e9bfdf912f9c48b3e35b62d022049ec2df254950af2bdd780213b091ae8b430ea7c789d5d9fbaa742170387098383",
+     "ts": 1790000000,
+     "locktime": 1060
+    },
+    "link": "0hFYxP1-6_cAARAnAAAkBIwVZrL3qJcBrb-5m9wC8bDN3ff6Xpv9-RL5xIs-NbYtSewt8lSVCvK914AhOwka6LQw6nx4nV2fuqdCFwOHCYM"
+   }
+  },
+  {
+   "name": "ask-timed-already-open",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf7000110270000e303e5726983450623a687af1b44dbbc6b408cf109f39ea917706f4ed1f295d6bf365ac17d4a2686892e7ca12d50f149d5952332a6a9df6bb6681dbf9a7a88b8eb42",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 1,
+    "locktime": 995,
+    "pending": false,
+    "sighash": "a20bb70b9678231d85e4530d8c194d933e6ec68fbd75211d34531c22be538f55",
+    "sig_der_hex": "3045022100e5726983450623a687af1b44dbbc6b408cf109f39ea917706f4ed1f295d6bf3602205ac17d4a2686892e7ca12d50f149d5952332a6a9df6bb6681dbf9a7a88b8eb42",
+    "template_tx_hex": "020000000200000000000000000000000000000000000000000000000000000000000000000000000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000feffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ace3030000",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "3045022100e5726983450623a687af1b44dbbc6b408cf109f39ea917706f4ed1f295d6bf3602205ac17d4a2686892e7ca12d50f149d5952332a6a9df6bb6681dbf9a7a88b8eb4283",
+     "ts": 1790000000,
+     "locktime": 995
+    },
+    "link": "0hFYxP1-6_cAARAnAADjA-VyaYNFBiOmh68bRNu8a0CM8QnznqkXcG9O0fKV1r82WsF9SiaGiS58oS1Q8UnVlSMypqnfa7ZoHb-aeoi460I"
+   }
+  },
+  {
+   "name": "ask-lock-wraps",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001102700000500cf2db2aec279ce561818a996106c964948b44d24d19f3e300988a70049da9ff503b0d1fc3b9cb2f6fa7a90e3a387e857e5e5e0cd4fd5418fb4d0d21a601614ed",
+   "carrier_height": 6553590,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "note": "L mod 65536 = 5, decoded across the 65536 boundary",
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 1,
+    "locktime": 6553605,
+    "pending": true,
+    "sighash": "ce728de95662cfafd66d06ae7f68bb4b01329c0a4204e4bc5e64944266a7d8ba",
+    "sig_der_hex": "3045022100cf2db2aec279ce561818a996106c964948b44d24d19f3e300988a70049da9ff5022003b0d1fc3b9cb2f6fa7a90e3a387e857e5e5e0cd4fd5418fb4d0d21a601614ed",
+    "template_tx_hex": "020000000200000000000000000000000000000000000000000000000000000000000000000000000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000feffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac05006400",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "3045022100cf2db2aec279ce561818a996106c964948b44d24d19f3e300988a70049da9ff5022003b0d1fc3b9cb2f6fa7a90e3a387e857e5e5e0cd4fd5418fb4d0d21a601614ed83",
+     "ts": 1790000000,
+     "locktime": 6553605
+    },
+    "link": "0hFYxP1-6_cAARAnAAAFAM8tsq7Cec5WGBiplhBslklItE0k0Z8-MAmIpwBJ2p_1A7DR_Ducsvb6epDjo4foV-Xl4M1P1UGPtNDSGmAWFO0"
+   }
+  },
+  {
+   "name": "ask-prefix-collision",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a91457526b1a1534d4bde788253281649fc2e91dc70b88ac"
+    },
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "note": "decoy shares ref6 and vout; only the real outpoint verifies",
+   "expect": {
+    "result": "ok",
+    "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+    "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+    "net": "1000000000",
+    "slot": 1,
+    "locktime": 0,
+    "pending": false,
+    "sighash": "f2fd6915c5731dc38aac6494c0a11a36a45950334f6361c7a2f2467e43e762b6",
+    "sig_der_hex": "3045022100c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad022077750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+    "template_tx_hex": "020000000200000000000000000000000000000000000000000000000000000000000000000000000000feffffff58c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000ffffffff02a0860100000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00ca9a3b000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+    "order": {
+     "p": "dmp",
+     "v": "2",
+     "op": "list",
+     "chain": "dogecoin-regtest",
+     "inscription_id": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458i0",
+     "utxo": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458:0",
+     "price": "1000000000",
+     "pay_to": "mkTLbm2sWCBSfbAZmQDco877B7RRrafoLn",
+     "pubkey": "03774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cb",
+     "sig": "3045022100c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad022077750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e83",
+     "ts": 1790000000
+    },
+    "link": "0hFYxP1-6_cAARAnAAAAAMAXx4FJscDRqeeOWamNhMTyagtUn6ySoCX8R_sTliitd3UFacaIr5yqzu8z36pJGxgCk7ARZ6l9pupQWoj2wA4"
+   }
+  },
+  {
+   "name": "ask-wrong-key",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf7000110270000000017799151248c4dfeafe8a1be33d54e64cc7929756bd49b4763d1908672205cc60fbcfa7ca76012edd82392b8fbb7ba50e69d1b9b84208e4022783bf17ec8a1dc",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "void",
+    "reason": "no candidate outpoint verifies"
+   }
+  },
+  {
+   "name": "ask-high-s",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad888afa9639775063553110cc2055b6e3a2ac49369de0f6be18e80e32473f8133",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "void",
+    "reason": "s must be low-S"
+   }
+  },
+  {
+   "name": "ask-slot-0",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70000102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "void",
+    "reason": "slot must be 1..255"
+   }
+  },
+  {
+   "name": "ask-net-0",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001000000000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "expect": {
+    "result": "void",
+    "reason": "net must be > 0"
+   }
+  },
+  {
+   "name": "ask-short",
+   "carrier_spk_hex": "6a4c4fd21158c4fd7eebf70001102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c0",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+    }
+   ],
+   "note": "79 data bytes: wrong payload length",
+   "expect": {
+    "result": "void",
+    "reason": "ask payload must be 78 bytes"
+   }
+  },
+  {
+   "name": "ask-no-candidate",
+   "carrier_spk_hex": "6a4c50d21158c4fd7eebf70001102700000000c017c78149b1c0d1a9e78e59a98d84c4f26a0b549fac92a025fc47fb139628ad77750569c688af9caaceef33dfaa491b180293b01167a97da6ea505a88f6c00e",
+   "carrier_height": 1000,
+   "carrier_ntime": 1790000000,
+   "candidates": [
+    {
+     "txid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeef7eb7efdc458",
+     "vout": 0,
+     "script_hex": "76a91457526b1a1534d4bde788253281649fc2e91dc70b88ac"
+    }
+   ],
+   "expect": {
+    "result": "void",
+    "reason": "no candidate outpoint verifies"
+   }
+  }
+ ],
+ "bids": [
+  {
+   "name": "bid-basic",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a0636840420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": null,
+   "expect": {
+    "result": "live",
+    "coin": "fad83de13b9238d33ad0a64f4627cc4faba6880c798b86f9fb3d5e90f8be2a7a:0",
+    "buyer_pubkey": "03d01115d548e7561b15c38f004d734633687cf4419620095bc5b0f47070afe85a",
+    "price": "5000000000",
+    "royalty": "0",
+    "sighash": "d1f7ea2cc1a0f9d89a36f0c45c857d204ff30f28b35266e3a0f57233d1a2c8b5",
+    "buyer_sig_der_hex": "30440220154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba002204e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368",
+    "fill_tx_unsigned_hex": "020000000258c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000ffffffff7a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0000000000ffffffff02a0860100000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00f2052a010000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+    "buyer_script_sig_hex": "4730440220154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba002204e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368012103d01115d548e7561b15c38f004d734633687cf4419620095bc5b0f47070afe85a",
+    "miner_fee": "1000000"
+   }
+  },
+  {
+   "name": "bid-royalty",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c540420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c5",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": {
+    "royalty_address": "mqwzE2UEHTeaSQoYkeLLz5hFJz8XY4G1A8",
+    "royalty_bps": 500
+   },
+   "note": "royalty output enforced by the buyer's SIGHASH_ALL",
+   "expect": {
+    "result": "live",
+    "coin": "fad83de13b9238d33ad0a64f4627cc4faba6880c798b86f9fb3d5e90f8be2a7a:0",
+    "buyer_pubkey": "03d01115d548e7561b15c38f004d734633687cf4419620095bc5b0f47070afe85a",
+    "price": "5000000000",
+    "royalty": "250000000",
+    "sighash": "59b79643adbc78ce73c2b7175838b6bf4ab00f2babea67af65dcf78dee78239b",
+    "buyer_sig_der_hex": "304402204fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc9300220728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c5",
+    "fill_tx_unsigned_hex": "020000000258c4fd7eebf76ebff58bee260a0d957c13d72135daadeeae7503a299b67acaba0000000000ffffffff7a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0000000000ffffffff03a0860100000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac803f1f1b010000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac80b2e60e000000001976a914726d44b7af8228257c030bafe764d3c5839d5c0288ac00000000",
+    "buyer_script_sig_hex": "47304402204fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc9300220728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c5012103d01115d548e7561b15c38f004d734633687cf4419620095bc5b0f47070afe85a",
+    "miner_fee": "1000000"
+   }
+  },
+  {
+   "name": "bid-royalty-terms-changed",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c540420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c5",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": {
+    "royalty_address": "mqwzE2UEHTeaSQoYkeLLz5hFJz8XY4G1A8",
+    "royalty_bps": 750
+   },
+   "note": "registry changed after signing: void, never pays a stale address",
+   "expect": {
+    "result": "not-live",
+    "reason": "buyer signature does not verify"
+   }
+  },
+  {
+   "name": "bid-royalty-no-terms",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c540420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c300000100004fae5d4625049f8a0fa06b7062d0f100999661e8c692f24546810156a91cc930728e33f38b30548724407dc2c372541149fec4900fff9c2f7a5ffcebf3b4e4c5",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": null,
+   "expect": {
+    "result": "not-live",
+    "reason": "royalty flag set but the dog has no verified royalty terms"
+   }
+  },
+  {
+   "name": "bid-carrier-spends-output-0",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0000000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a0636840420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": null,
+   "expect": {
+    "result": "not-live",
+    "reason": "carrier input 0 must spend an output with index > 0"
+   }
+  },
+  {
+   "name": "bid-reserved-nonzero",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c30000000100154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a0636840420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c30000000100154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": null,
+   "expect": {
+    "result": "not-live",
+    "reason": "reserved bytes must be 0"
+   }
+  },
+  {
+   "name": "bid-coin-below-price",
+   "coin_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0807626964636f696effffffff024034152a010000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac80841e00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_tx_hex": "02000000017a2abef8905e3dfbf9868b790c88a6ab4fcc27464fa6d03ad338923be13dd8fa0100000000ffffffff020000000000000000536a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a0636840420f00000000001976a914dd100be7d9aea5721158ebde6d6a1fd8fff93bb188ac00000000",
+   "carrier_spk_hex": "6a4c50d21258c4fd7eebf70050c30000000000154053276fe2ad223e8dee42637110e7d99c822f4069b0ca1232681b28d2aba04e5c8c885e6baccdc0512ad6e770a219bc3160de0221dcac1a09d77df7a06368",
+   "dog": {
+    "txid": "baca7ab699a20375aeeeadda3521d7137c950d0a26ee8bf5bf6ef7eb7efdc458",
+    "vout": 0,
+    "value": 100000,
+    "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
+   },
+   "registry_terms": null,
+   "expect": {
+    "result": "not-live",
+    "reason": "coin below price"
+   }
+  }
+ ],
+ "carrier": [
+  {
+   "name": "ask-shape",
+   "spk_hex": "6a4c50d211abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+   "expect": {
+    "result": "ok",
+    "version": 1,
+    "kind": 1,
+    "body_hex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+   }
+  },
+  {
+   "name": "unknown-kind",
+   "spk_hex": "6a03d21fff",
+   "expect": {
+    "result": "ok",
+    "version": 1,
+    "kind": 15,
+    "body_hex": "ff"
+   }
+  },
+  {
+   "name": "unknown-version",
+   "spk_hex": "6a03d221ff",
+   "expect": {
+    "result": "unknown-version"
+   }
+  },
+  {
+   "name": "non-minimal-push",
+   "spk_hex": "6a4c03d211ff",
+   "expect": {
+    "result": "void"
+   }
+  },
+  {
+   "name": "trailing-opcode",
+   "spk_hex": "6a03d211ff00",
+   "expect": {
+    "result": "void"
+   }
+  },
+  {
+   "name": "truncated",
+   "spk_hex": "6a05d211ff",
+   "expect": {
+    "result": "void"
+   }
+  },
+  {
+   "name": "too-long",
+   "spk_hex": "6a4c51d211ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+   "expect": {
+    "result": "void"
+   }
+  },
+  {
+   "name": "old-three-push-framing",
+   "spk_hex": "6a01d2010102ff00",
+   "expect": {
+    "result": "void"
+   }
+  },
+  {
+   "name": "d0-dune-untouched",
+   "spk_hex": "6a01d0010205aabbccddee",
+   "expect": {
+    "result": "not-candidate"
+   }
+  }
+ ],
+ "lock": [
+  {
+   "lock": 0,
+   "carrier_height": 1000,
+   "locktime": 0
+  },
+  {
+   "lock": 1060,
+   "carrier_height": 1000,
+   "locktime": 1060
+  },
+  {
+   "lock": 5,
+   "carrier_height": 6553590,
+   "locktime": 6553605
+  },
+  {
+   "lock": 65535,
+   "carrier_height": 6553605,
+   "locktime": 6553599
+  },
+  {
+   "lock": 40000,
+   "carrier_height": 6500000,
+   "locktime": 6528064
+  }
+ ]
+}

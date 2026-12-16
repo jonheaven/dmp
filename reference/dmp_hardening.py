@@ -67,18 +67,8 @@ def dogetag_payload(script):
     p = b"".join(pushes)
     return p or None
 
-# ── §18 0xD2 carrier: exactly 6a 01 d2 01 <ver> <n> <payload[n]>, 1 <= n <= 75 ──
-CARRIER_CODE, CARRIER_VERSION = 0xD2, 0x01
-def parse_carrier(script):
-    """None = not a 0xD2 candidate; ("void", why) = candidate that breaks §18; ("ok", ver, kind, body)."""
-    if script[:3] != b"\x6a\x01\xd2": return None
-    s = script
-    if len(s) < 7 or s[3] != 0x01: return ("void", "version must be the direct push 01 <ver>")
-    ver, n = s[4], s[5]
-    if not 1 <= n <= 75: return ("void", "payload must be one direct push of 1..75 bytes")
-    if len(s) != 6 + n: return ("void", "bytes after the payload push, or payload truncated")
-    if ver != CARRIER_VERSION: return ("unknown-version", ver)
-    return ("ok", ver, s[6], s[7:6 + n])
+# ── §18 0xD2 carrier: OP_RETURN + one minimal push of d2 ‖ vk ‖ payload, 3..80 data bytes ──
+from dmp_binary import parse_carrier  # noqa: E402  (one implementation of the framing)
 
 def first_op_return(outs):
     for o in outs:
@@ -266,16 +256,8 @@ def gen():
         dict(name="op-return-small-number-only", note="OP_RETURN OP_1 pushes no data bytes: empty payload, not a Dogetag",
              outputs_spk_hex=["6a51"], expect=dict(dogetag_payload_hex=[None], dmp_role=["none"])),
     ]
-    out["carrier"] = [
-        dict(name="d2-v1-minimal", spk_hex="6a01d2010102ff00", expect=dict(result="ok", kind=0xff, body_hex="00", is_dogetag=True)),
-        dict(name="d2-v1-max-payload", spk_hex="6a01d201014b10" + "ab" * 74, expect=dict(result="ok", kind=0x10, body_hex="ab" * 74, is_dogetag=True)),
-        dict(name="d2-version-as-op1", note="OP_1 instead of the direct push 01 01: void", spk_hex="6a01d25102ff00", expect=dict(result="void", is_dogetag=True)),
-        dict(name="d2-code-pushdata1", note="code pushed with OP_PUSHDATA1: not a candidate (prefix differs), plain Dogetag", spk_hex="6a4c01d2010102ff00", expect=dict(result="not-candidate", is_dogetag=True)),
-        dict(name="d2-payload-pushdata1", note="non-minimal payload push: void", spk_hex="6a01d201014c02ff00", expect=dict(result="void", is_dogetag=True)),
-        dict(name="d2-trailing-push", note="extra push after the payload: void", spk_hex="6a01d2010102ff0001aa", expect=dict(result="void", is_dogetag=True)),
-        dict(name="d2-unknown-version", note="version 0x02 is not defined: ignored", spk_hex="6a01d2010202ff00", expect=dict(result="unknown-version", is_dogetag=True)),
-        dict(name="d0-dune-untouched", note="other protocol codes are not ÐMP candidates", spk_hex="6a01d0010205aabbccddee", expect=dict(result="not-candidate", is_dogetag=True)),
-    ]
+    import dmp_binary
+    out["carrier"] = [dict(c, expect=dict(c["expect"], is_dogetag=True)) for c in dmp_binary.gen()["carrier"]]
     # directed vectors
     seller_pk, other_pk = pub(1), pub(2)
     parent = dict(version=1, locktime=0, ins=[dict(prev=b"\x00" * 32, vout=0xFFFFFFFF, script=b"\x51", seq=0xFFFFFFFF)],

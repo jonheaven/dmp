@@ -119,6 +119,8 @@ Regtest and testnet share address prefixes; `chain` is what tells them apart. Ad
 | `mode` | string | OPTIONAL. Exactly `"directed"` makes this a directed (buyer-bound) order, §17. Any other value is an ignored unknown field |
 | `buyer` | string | directed orders only (REQUIRED there): the one buyer address (§3), §17 |
 | `postage` | string | directed orders only (REQUIRED there): koinu of the pinned dog output to the buyer, ≥ 100000, §17 |
+| `slot` | integer | OPTIONAL, `1..255`, default 1. The dog signs at `in[slot]` and locks `out[slot]` (§5.1). MUST be absent or 1 on a directed order and on a batch |
+| `locktime` | integer | OPTIONAL block height, `0..499999999`, default 0. The template's `nLockTime`; when > 0 the dog's sequence is `0xfffffffe` (§5.1, §20.4). MUST be absent or 0 on a directed order and on a batch |
 
 Exactly one owner shape is valid:
 
@@ -188,6 +190,22 @@ in[1]     prevout utxo.txid : utxo.vout       scriptSig empty   sequence 0xfffff
 out[0]    100000 koinu → scriptPubKey(pay_to)                                         (placeholder)
 out[1]    net koinu    → scriptPubKey(pay_to)                                         (signed)
 ```
+
+That is the template for the default `slot` 1 and `locktime` 0. In general, with `k = slot` and
+`L = locktime`:
+
+```
+version   2 (int32 LE)            locktime L
+in[i]     i < k: prevout 00…00 : i   scriptSig empty   sequence 0xfffffffe   (buyer placeholders)
+in[k]     prevout utxo                scriptSig empty   sequence 0xffffffff if L = 0, else 0xfffffffe   (dog)
+out[i]    i < k: 100000 koinu → scriptPubKey(pay_to)                         (placeholders)
+out[k]    net koinu → scriptPubKey(pay_to)                                    (signed)
+```
+
+The placeholder prevouts differ in their index, so no template repeats an input. Everything in §5–§9
+that says input 1 or output 1 means `in[k]` and `out[k]`. The signature is over input `k`. Because the
+signed output count is `k+1`, a signature is bound to its slot. A non-final dog sequence makes `L`
+consensus-enforced: no fill can be mined before block `L + 1`.
 
 This is exactly wow `buildListingPSDT`'s layout with `out[1] = net`.
 
@@ -1339,33 +1357,37 @@ upgrading.
 
 New compact ÐMP data carried in an OP_RETURN uses one binary protocol code byte, not a text marker.
 `0xD2` is allocated to ÐMP in the protocol-code table (kept in `dogespecs/spec`) (`0xD0` Ðunes, `0xD1` Ðalkanes,
-`0xD2` ÐMP). This section defines the framing. It defines no kinds yet: each future kind is added by
-amending this section, with its own vectors.
+`0xD2` ÐMP). This section defines the framing. §20 defines the kinds.
 
 ### 18.1 Framing (strict)
 
-The scriptPubKey bytes are exactly:
+The scriptPubKey is `OP_RETURN` followed by exactly one push, and nothing after it:
 
 ```
-6a  01 d2  01 <version>  <n> <payload: n bytes>        1 ≤ n ≤ 75, nothing after
+6a  <push>  d2 <vk> <payload>         data = d2 ‖ vk ‖ payload, 3 ≤ len(data) ≤ 80
 ```
 
-`OP_RETURN`, a direct push of the code byte, a direct push of the version byte, and one direct push of
-the payload. `payload[0]` is the kind; the rest is the kind's fixed binary layout. The whole script is
-at most 81 bytes, inside Dogecoin Core's standard OP_RETURN limit (83-byte script, 80 data bytes).
+`<push>` is the minimal push for `len(data)`: one length byte if ≤ 75, else `4c <len>` (`OP_PUSHDATA1`).
+`vk` holds the version in its high nibble and the kind in its low nibble. The 80-byte maximum is
+`6a 4c 50 <80 bytes>`, an 83-byte script, which is Dogecoin Core's standard OP_RETURN limit
+(`MAX_OP_RETURN_RELAY`). A single push is used because the five bytes of separate code and version
+pushes are what a 64-byte signature cannot spare (§20).
 
-- **Candidate.** An output is a `0xD2` candidate iff its scriptPubKey starts with `6a 01 d2`. Every other
-  output, including `dmp2` tags, JSON OP_RETURNs, DogeTag Offers, Ðunes (`0xD0`) and Ðalkanes (`0xD1`),
-  is untouched by this section.
-- **Void.** A candidate that does not match the framing byte for byte is void for ÐMP: the version as
-  `OP_1` instead of `01 01`, a `PUSHDATA` payload, a payload of 0 or more than 75 bytes, anything after the
-  payload, or a truncated push. A void candidate never makes a transaction invalid. It is still a Dogetag
-  (§8.5).
-- **Version.** Version `0x01` is defined. A well-formed candidate with another version is ignored.
+- **Candidate.** An output is a `0xD2` candidate iff its scriptPubKey is `OP_RETURN` followed by a push
+  whose first data byte is `0xD2`. Every other output, including `dmp2` tags, JSON OP_RETURNs, DogeTag
+  Offers, Ðunes (`0xD0`) and Ðalkanes (`0xD1`), is untouched by this section.
+- **Void.** A candidate that does not match the framing byte for byte is void for ÐMP: a non-minimal
+  push, `len(data)` below 3 or above 80, a second push or any opcode after the push, a truncated push,
+  or a payload whose length is not the fixed length of its kind. A void candidate never makes a
+  transaction invalid. It is still a Dogetag (§8.5).
+- **Version.** Version 1 is defined. A well-formed candidate with another version is ignored.
   Unknown kinds are ignored.
 - **One per transaction.** Only the first OP_RETURN output of a transaction is read (§8.3).
 - **Amounts** inside any kind are unsigned little-endian integers. Sums and products are computed exactly
   (§4.1); a result out of range makes that carrier void.
+
+An earlier draft of this section used three pushes (`6a 01 d2 01 <ver> <n> <payload ≤ 75>`). It defined
+no kinds and nothing was carried in it. Under this framing such a script is void.
 
 dogex: `dmp_v2::parse_carrier` and `op_return_kind` `"dmp-d2"` (informative).
 
@@ -1401,7 +1423,200 @@ with `h` and the count in decimal. Two indexers at the same block with the same 
 open book. The digest is informative: it is not a validity rule, and an indexer that does not publish it
 is still conformant. Indexers MAY publish it next to the federation fingerprint. Vectors: `book_digest[]`.
 
-## 20. Acknowledgements
+## 20. Binary orders (`0xD2` kinds 1 and 2)
+
+A binary order is a whole ÐMP order in one standard OP_RETURN: 80 bytes, one transaction, no
+inscription. It carries only what the spending signature covers, plus a short pointer to the dog.
+Everything else comes from the chain:
+
+- the seller key is recovered from the signature;
+- the payout script is the dog's own script;
+- the time is the carrier's block.
+
+Nothing is left unsigned, so a binary order needs no §7 authorization. Whoever publishes it can only
+publish exactly what was signed.
+
+Binary orders are the default carrier for P2PKH dogs. JSON compact orders remain for what binary
+orders cannot express: P2SH and multisig dogs, payout to another address, declared fees, directed
+orders and batches.
+
+### 20.1 Activation
+
+A carrier counts only in a block at height ≥ **6,510,000** on mainnet, and at any height on testnet and
+regtest. Earlier `0xD2` outputs are ignored.
+
+### 20.2 Common encoding
+
+- **Dog reference.** `ref6 ‖ vout`. `ref6` is the first 6 bytes of the dog outpoint's txid in
+  serialized byte order, as the txid appears in an input's prevout. That is the *last* 6 bytes of the
+  displayed hex, reversed. `vout` is one byte, so a dog at an output above 255 must move before it
+  can use a binary order.
+- **Resolution.** The candidates are the outpoints, created in a block before the carrier's, that hold
+  at least one inscription (§8.1) when the carrier's transaction is processed, and whose txid starts
+  with `ref6` and whose index is `vout`. The order applies to the candidate whose signature verifies.
+  Only one can verify, because the signature commits to the full outpoint. With no candidate, or none
+  verifying, the order is void.
+  A prefix collision costs a verifier one extra check and gives an attacker nothing.
+- **Amounts.** `u32` little endian, in units of 100,000 koinu (0.001 DOGE, the hard dust limit). Zero is
+  void. The maximum is about 4.29 million DOGE.
+- **Signature.** 64 bytes `r ‖ s`, each 32 bytes big endian, `0 < r, s < n`, `s ≤ n/2` (low-S).
+  Strict DER is a function of `(r, s)`, so every implementation rebuilds the same DER signature.
+- **Key recovery.** For recovery ids 0 and 1 (and 2 and 3 if `r + n < p`), recover `Q` from `(r, s)` and
+  the digest. Serialize it compressed. The key is valid iff `P2PKH(hash160(Q))` is the script being
+  spent. Dogs on uncompressed-key outputs cannot use binary orders.
+
+### 20.3 Ask (`vk` = `0x11`)
+
+Payload, 78 bytes:
+
+| off | size | field |
+|---|---|---|
+| 0 | 6 | `ref6`: the dog outpoint's txid prefix |
+| 6 | 1 | `vout` |
+| 7 | 1 | `slot` `k`, 1..255 (0 is void) |
+| 8 | 4 | `net` (amount units) |
+| 12 | 2 | `lock`, u16 LE. 0 means no locktime |
+| 14 | 64 | seller `r ‖ s` |
+
+**Locktime.** When `lock > 0`, `L` is the unique block height with `L ≡ lock (mod 65536)` and
+`B ≤ L < B + 65536` with `B = max(0, H_c − 32768)`, where `H_c` is the carrier's block height. When `lock = 0`, `L = 0`.
+A wallet that wants `L ≡ 0 (mod 65536)` uses `L + 1`.
+
+**Equivalent compact order.** A valid ask *is* the compact order with these fields, and §5–§10 and
+§19 apply to it unchanged:
+
+- `inscription_id`: the inscription at the lowest offset on the outpoint;
+- `utxo`: the resolved outpoint;
+- `price` = `net × 100000`, and no `fees`;
+- `pay_to`: the dog's address;
+- `pubkey`: the recovered key;
+- `sig`: DER(`r, s`) ‖ `83`;
+- `slot` = `k`, `locktime` = `L`;
+- `ts`: the carrier block's `nTime`;
+- no `expiry`.
+
+The signature is §5.2 over the §5.1 template with slot `k` and locktime `L`.
+
+**Validation.** §6 steps 1–4 and 9 apply, with these exceptions:
+
+- Authorization (§7), the `ts` window (step 6) and newer-`ts`-wins (§6.1) do not apply. Chain order
+  is the order, and listing safety (§6.1) still applies.
+- An ask whose signature is already the current one for that outpoint is a no-op.
+
+**Timed asks.** An ask with `L > H_c` is *pending*. It is checked and applied, as if it had just
+arrived, at the start of block `L`, if the dog is still at its outpoint. Several asks due at the same
+height are applied in carrier chain order. From then on the book shows it, and consensus lets a fill
+be mined from block `L + 1`. Several asks pending on one outpoint, with `net` falling as `L` rises,
+form a **trustless Dutch auction**. The seller publishes the whole ladder at once, and no step can
+fill early.
+
+**Fill.** §8.2 with `k` in place of 1: `input[k].prevout == utxo` and `output[k]` is the signed
+output.
+
+**Sweeps.** Orders at different slots can be filled in one transaction. The buyer puts its own coins
+at the free inputs, and places the outputs so that each dog lands with the buyer (§8.1). Wallets
+SHOULD use slot 1 unless they sweep-list on purpose. A slot-`k` fill needs `k` buyer inputs before the
+dog.
+
+**Cancel.** Cancel-by-move only (§9). A binary order has no `list_id` for a cancel inscription.
+
+### 20.4 Bid (`vk` = `0x12`)
+
+A binary bid is a buyer's signed offer for one dog. The seller accepts it by adding one signature.
+
+Payload, 78 bytes:
+
+| off | size | field |
+|---|---|---|
+| 0 | 6 | `ref6`: the dog outpoint's txid prefix |
+| 6 | 1 | `vout` |
+| 7 | 4 | `price` (amount units) |
+| 11 | 1 | `flags`. Bit 0 = pays the registry royalty. Other bits MUST be 0 |
+| 12 | 2 | reserved, MUST be 0 |
+| 14 | 64 | buyer `r ‖ s` |
+
+**Bid coin.** The carrier's input 0 MUST spend an output with index > 0 of some transaction `A`. The bid
+coin is `A:0`, which MUST be P2PKH. (The coin cannot be an output of the carrier itself: the bid
+signature would then commit to its own carrier's txid.) A buyer funds `A` with the coin, worth the
+price plus the miner fee, and a small output that pays for the carrier.
+
+**Canonical fill.**
+
+```
+version   2 (int32 LE)            locktime 0
+in[0]     dog outpoint            sequence 0xffffffff    seller signs SIGHASH_ALL (0x01) to accept
+in[1]     bid coin A:0            sequence 0xffffffff    buyer: DER(r,s) ‖ 01, SIGHASH_ALL
+out[0]    value(dog outpoint)  → scriptPubKey(bid coin)          the dog goes to the buyer
+out[1]    price − royalty      → scriptPubKey(dog outpoint)      the seller is paid
+out[2]    royalty              → royalty_address                 only if flags bit 0
+miner fee = value(bid coin) − price
+```
+
+The buyer's signature is the legacy `SIGHASH_ALL` digest of `in[1]`, with the coin's P2PKH script as
+scriptCode. It commits to the dog outpoint and to every output. Because sat flow is deterministic
+(§8.1), the dog lands at `out[0]` at its own offset, and every inscription on the outpoint moves with
+it. The seller's script can be anything the seller can sign for, including P2SH and multisig.
+
+**Royalty (flags bit 0).** The terms are `royalty_address` and `royalty_bps` of the dog's primary
+collection in the collection registry ([collection-registry.md](collection-registry.md)), and only
+for a `verified` tier. `royalty = floor(price × royalty_bps / 10000)`. Bid-side royalties are therefore
+**enforced by consensus**. If the terms change, the bid's signature no longer verifies: the bid is
+void and never pays a stale address.
+
+**Liveness (serving rule).** A bid is *live* at tip `T` iff all of these hold:
+
+- its carrier is confirmed;
+- the dog outpoint and the bid coin are both unspent at `T`;
+- `value(bid coin) ≥ price`;
+- `price − royalty ≥ 100000`, and `royalty` is 0 or ≥ 100000;
+- the signature verifies (§20.2 recovery against the coin's script) for the canonical fill built with
+  the terms current at `T`.
+
+Venues MUST NOT show a bid that is not live. Indexers MAY store any well-framed bid. Bids are not
+part of the §19 book digest.
+
+**Sale.** A confirmed transaction that spends both the dog outpoint and the coin of a bid recorded
+against that outpoint is a **bid sale** if the dog lands (§8.1) on a script other than the seller's.
+Consensus has already checked both signatures. The sale is `settle_pending` for 6 confirmations, as
+in §8.2. Any other spend of the dog outpoint ends every bid on it.
+
+**What a bid enables.**
+
+- "Accept best offer" settles with one seller signature.
+- An English auction is the highest live bid at close. A bidder can withdraw by spending the coin.
+- One coin can back bids on many dogs. The first acceptance spends the coin and ends the rest, which
+  gives trait and floor bids without custody.
+- A single-signature bid on "any dog of collection C" is **not** possible. Consensus cannot see which
+  sats carry an inscription, so a seller could fill such a bid with plain coins.
+
+### 20.5 Share links (informative)
+
+The 80 data bytes (`d2 ‖ vk ‖ payload`) are the order wherever they travel. A share link is
+`https://<venue>/o/<base64url(data), no padding>`, which is 107 characters. Any wallet can verify an
+ask from a link against the chain and fill it (§20.3), with no venue in the path. A sale of an ask that
+was never published on chain is an ordinary transfer to indexers. Bids are not shared off chain in
+this version, because the coin rule needs a carrier.
+
+### 20.6 Security notes
+
+- **Bearer.** Any ask or bid signature is fillable by whoever holds it until the outpoint (or coin) is
+  spent. Publishing it adds no power. Wallets MUST say so. Only moving the dog (or spending the coin)
+  is certain.
+- **Replay.** Re-publishing an old ask is harmless. Listing safety rejects one whose `net` is higher
+  than a still-fillable signature, and a lower one is the seller's own fillable order.
+- **Forgery.** Recovery yields the key a signature verifies under. A key equal to the owner's means the
+  owner signed.
+- **Slot and time.** Both are in the digest: the slot through the signed output count, and the time
+  through `nLockTime` with a non-final dog sequence. Nobody can move an ask to another slot or fill a
+  timed step early.
+- **Spam.** A junk carrier costs its sender a transaction fee. It costs a verifier one prefix lookup
+  and at most four key recoveries.
+- **Reorgs.** Carriers, pending asks and bid sales are reverted with their block (§10). A dog outpoint
+  that reorgs to another txid no longer matches the signature, and the order is void.
+
+Vectors: `vectors/dmp_binary_vectors.json`. Reference: `reference/dmp_binary.py`.
+
+## 21. Acknowledgements
 
 The §4.1 exact-arithmetic wording, the §18 strict carrier framing, the §9.1 time-buffer approach,
 §19's cross-implementation digest and the move from §12's sketch to the normative §17 directed order were

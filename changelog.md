@@ -171,6 +171,23 @@ Future changes after public launch should be tracked here with clear versioning 
 
 ## Draft updates (pre-launch)
 
+### 2026-12-15 — Binary orders in one OP_RETURN (compact-orders §20) and one-push `0xD2` framing (§18)
+
+- **§18 framing** is now `OP_RETURN` + one minimal push of `d2 ‖ vk ‖ payload` (3..80 bytes, `vk` = version
+  nibble ‖ kind nibble). The three-push draft defined no kinds and carried nothing; under the new rule it is void.
+- **§20.3 ask** (`vk` 0x11, 78-byte payload): 6-byte txid prefix + vout, slot, net, lock, 64-byte `r‖s`. The
+  seller key is recovered, payout is the dog's own script, `ts` is the block. No §7 authorization: every byte is
+  signed or chain-derived. An ask is exactly a compact order with `slot`/`locktime`.
+- **`slot` and `locktime`** (§4, §5.1) on compact orders: sweeps (several orders in one fill) and timed asks
+  (trustless Dutch auctions with consensus-enforced steps).
+- **§20.4 bid** (`vk` 0x12): a buyer `SIGHASH_ALL` bearer offer for one dog. The seller accepts with one
+  signature. With flag bit 0 the registry royalty output is pinned, so bid-side royalties are consensus-enforced.
+  Bid coin = output 0 of the transaction the carrier's input 0 spends.
+- **§20.5 share links**: the same 80 bytes as `/o/<base64url>` (107 characters).
+- Activation: mainnet height 6,510,000. Vectors `vectors/dmp_binary_vectors.json`, reference
+  `reference/dmp_binary.py` (self-contained secp256k1). The slot-1 ask's template and sighash match
+  `dmp_v2_reconstruct.py`.
+
 ### 2026-10-25 — batch list orders
 
 - **Batch `list`** ([compact-orders.md §16](compact-orders.md)). One inscription carries 2 to 50 orders for one owner key. After fan-out each item is an ordinary single order with id `<batch id>:<n>`. One shared `expiry`. Authorization is `asig` / `asigs` only (no reveal-authorship fallback). A bad item rejects only itself; a duplicate `utxo` or `inscription_id` rejects every copy. Advisory cancel gains optional `items`. Batch bodies are accepted up to 32768 B; the 4 KB soft cap does not apply to them.

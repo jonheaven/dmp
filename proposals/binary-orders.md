@@ -1,6 +1,8 @@
 # Proposal: 80-byte binary orders (ÐMP asks and bids in one OP_RETURN)
 
-Status: **proposal, not normative.** Nothing here is implemented. Written 2026-12-15.
+Status: **adopted 2026-12-15** as compact-orders §18 (framing) and §20 (binary orders). This note keeps the
+reasoning. The normative text, which differs in details (6-byte txid prefix instead of block position,
+a lock window around the carrier height, registry royalty checked at serving time), is in compact-orders.md.
 Touches: compact-orders §18 (framing), new §21 (binary orders), base spec §4.2 `bid`.
 
 ## 1. The question
