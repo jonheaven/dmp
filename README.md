@@ -6,6 +6,10 @@
 with a full node can verify that intent against UTXO movement, so no venue's API is the source of
 truth.
 
+**New here? Read [WHY.md](WHY.md)**: the TL;DR, how a listing fits in one 80-byte OP_RETURN, a
+comparison with closed marketplace books, and the FAQ. Every design decision is justified against
+its alternatives in [compact-orders.md §20.7](compact-orders.md#207-design-rationale-informative).
+
 **ÐMP 1.0** has not launched yet. Its fixed-price format is the **compact signed order**. A compact `list` inscription carries
 the seller's `SIGHASH_SINGLE|ANYONECANPAY` signature and the order terms. Every indexer rebuilds
 the same seller PSDT byte for byte from its own node, and any wallet can fill the order.
@@ -15,7 +19,7 @@ the same seller PSDT byte for byte from its own node, and any wallet can fill th
 | **Spec revision** | 1.1 (2026-11-20): adds the on-chain [collection registry](collection-registry.md). Wire `v` is unchanged |
 | **Version** | ÐMP 1.0 = compact signed orders ([compact-orders.md](compact-orders.md), wire `"v":"2"`) + the ops in [spec.md](spec.md) (wire `"v":"1.0"`). There is no ÐMP 2; `"2"` is only the compact-order wire marker |
 | **Status** | Pre-launch draft, tested on regtest. It stays pre-launch until a cross-venue trade between independent implementations is proven on mainnet. The earlier `list` format with an embedded `psdt`/`psdt_hash` is a **draft (pre-1.0)** format: do not create it; indexers should ignore it |
-| **Durable payload** | JSON in a Dogecoin inscription with `"p": "dmp"` |
+| **Durable payload** | **Binary orders** (default from mainnet block 6,510,000): a listing or bid in one 80-byte OP_RETURN, `0xD2` ([§20](compact-orders.md#20-binary-orders-0xd2-kinds-1-and-2)). **Inscribed orders**: JSON in a Dogecoin inscription with `"p": "dmp"`, for orders with fees, batches or a named buyer |
 | **Fill** | One transaction, with the seller's signature on `in[1]`/`out[1]` and the dog on any buyer output. The fill is the settlement |
 | **Guarantees** | The seller's net payout is enforced by signature. Royalties and venue fees are declared on the order and **verified** by indexers, not enforced. See [what is guaranteed vs verified](security.md#21-what-is-guaranteed-vs-verified) |
 | **Chain** | Dogecoin |
@@ -35,11 +39,30 @@ shapes identical, so every indexer sees one order book.
 
 | You are… | Read |
 | --- | --- |
+| **Deciding whether to adopt ÐMP** | **[WHY.md](WHY.md)** |
 | **Building an indexer, wallet or venue** | **[IMPLEMENTERS.md](IMPLEMENTERS.md)**, then [compact-orders.md](compact-orders.md) |
 | **Already shipped draft (pre-1.0) lists** | **[MIGRATION-from-draft.md](MIGRATION-from-draft.md)** |
 | **Claiming conformance** | [CONFORMANCE.md](CONFORMANCE.md) and [vectors/](vectors/) |
 | **Need JSON today** | [EXAMPLES/v2/](EXAMPLES/v2/) and [schemas/](schemas/) |
 | **Other ops (auctions, offers, collections, …)** | [spec.md](spec.md) and [implementation-guide.md](implementation-guide.md) |
+
+## Binary orders in one screen
+
+```text
+OP_RETURN  d2 11 | ref6 (6) | vout (1) | slot (1) | price (4, ×0.001 Ð) | lock (2) | r‖s (64)   = 80 bytes  (ask)
+OP_RETURN  d2 12 | ref6 (6) | vout (1) | price (4) | flags (1) | 00 00 | r‖s (64)                = 80 bytes  (bid)
+```
+
+- **Ask.** `r‖s` is the seller's `0x83` signature over the §5.1 template. The key is recovered from it
+  and must own the dog. Every indexer rebuilds the same seller PSDT; any buyer fills it.
+- **Bid.** A coin at the bidder's own address plus the bidder's `SIGHASH_ALL` signature over the
+  canonical fill. The owner accepts with one signature.
+- **Cancel** by moving the dog (asks) or spending the coin (bids). **Share** the same 80 bytes as a
+  link, free; anyone may publish it.
+
+```bash
+python3 reference/dmp_binary.py check vectors/dmp_binary_vectors.json   # no dependencies
+```
 
 ## Compact orders in one screen
 
@@ -98,7 +121,8 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 
 | Document | Description |
 | --- | --- |
-| [compact-orders.md](compact-orders.md) | ÐMP 1.0 compact signed orders (normative; formerly `spec-v2.md`, which now redirects) |
+| [WHY.md](WHY.md) | TL;DR, how binary orders work, closed books vs ÐMP, why marketplaces should join, FAQ |
+| [compact-orders.md](compact-orders.md) | ÐMP 1.0 compact signed orders (normative; formerly `spec-v2.md`, which now redirects). §20: binary orders in one OP_RETURN; §20.7: design rationale |
 | [IMPLEMENTERS.md](IMPLEMENTERS.md) | Implementer guide, reference, vectors, draft lists on mainnet |
 | [MIGRATION-from-draft.md](MIGRATION-from-draft.md) | What a draft (pre-1.0) implementation must change (formerly `MIGRATION-v1-to-v2.md`) |
 | [CONFORMANCE.md](CONFORMANCE.md) | Conformance checklist |

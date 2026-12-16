@@ -1616,6 +1616,55 @@ this version, because the coin rule needs a carrier.
 
 Vectors: `vectors/dmp_binary_vectors.json`. Reference: `reference/dmp_binary.py`.
 
+### 20.7 Design rationale (informative)
+
+Each choice below is weighed against the alternatives that were considered. The goal is fixed: a
+Doginal order that every indexer reads the same way, that no venue can hide or hold, and that costs
+about as much as an ordinary payment.
+
+**What goes on chain**
+
+| Decision | Chosen | Alternatives | Why |
+| --- | --- | --- | --- |
+| Publish at all | Optional. The same 80 bytes work off chain as a share link (§20.5); publishing costs one ordinary transaction fee | Off chain only: a venue database, Nostr relays, links | A signature is already fillable off chain, so off chain is not less valid. The problem off chain cannot solve is discovery. A venue database is seen only by that venue, and it can delist, reorder or lose orders. A relay network needs spam filters, and a filter is a gatekeeper. The fee is the spam filter that needs no gatekeeper. Publishing also gives every indexer the same order of events (which signature came first, for listing safety) and keeps the order alive if the venue that made it shuts down. At about 0.01 Ð, it costs far less than a percentage fee on a typical sale |
+| Carrier | One standard OP_RETURN, 80 data bytes | Inscription (JSON compact order, §4); inscribed PSDT (draft lists); venue database; Nostr relays | 80 bytes is the most Dogecoin Core relays and miners accept by default, so any node carries it. It is one ordinary transaction: no commit and reveal, and no postage output to guard. An OP_RETURN output is never added to the UTXO set. A database or relay can drop or reorder orders and is not shared by default; the chain is shared by every indexer. The inscribed compact order stays for what does not fit (fees, batches, directed orders) |
+| Payload | The seller's signature and the order terms | The whole PSDT (~400–1000 bytes) | Everything else in a listing PSDT is either fixed by §5.1 or already on chain (the dog outpoint, its value and owner script, the parent tx). Only the signature is new information. So the order is the signature, and every indexer rebuilds the same PSDT byte for byte |
+| Order key | Recovered from `r ‖ s` (§20.2) | A 33-byte pubkey in the payload | The dog's P2PKH owner hash is already on chain. Recovery tries at most four ids and keeps the key whose `hash160` is the owner. Saves 33 bytes, and a key that is not the owner's cannot verify |
+| Signature form | 64-byte `r ‖ s`, low-S | DER (70–72 bytes) plus hashtype | DER is a function of `(r, s)`, so storing it again is waste. Fixed width keeps the layout fixed. Low-S is what relay policy accepts and removes the one malleable form. The hashtype is fixed by the kind, so it is not stored |
+| Dog reference | 6-byte txid prefix + vout | Full 36-byte outpoint; (height, tx position, vout) | The full outpoint does not fit with a signature in 80 bytes. Block positions need raw-block access and are not what wallets know. A prefix can collide, but resolution keeps only the candidate whose owner's key the signature recovers to, so a collision can void an order but never redirect one. 48 bits among inscribed outpoints makes that negligible |
+| Amounts | u32 in units of 100000 koinu (0.001 Ð) | u64 koinu | 0.001 Ð is Dogecoin's hard dust limit, the smallest output anyone can be paid. A u32 of those reaches 4,294,967.295 Ð per order. Saves 4 bytes |
+| Version and kind | One byte: version nibble ‖ kind nibble | Separate bytes | Leaves 15 future versions and kinds. Indexers skip unknown versions, so new kinds never break old indexers |
+| Framing | `6a <minimal push> d2 ‖ vk ‖ payload` only | Several pushes; any push opcode | One valid encoding means one way to parse it. A non-minimal push, extra bytes or a wrong length is void, so two indexers cannot disagree about a carrier |
+
+**Asks**
+
+| Decision | Chosen | Alternatives | Why |
+| --- | --- | --- | --- |
+| Sighash | `SIGHASH_SINGLE\|ANYONECANPAY` (`0x83`) | `SIGHASH_ALL`; `SINGLE` without `ANYONECANPAY` | The seller commits only to the dog input and their own payout. The buyer adds any funding inputs and outputs, so any wallet and any venue can fill. `ALL` would need the buyer's inputs before the seller signs. Without `ANYONECANPAY`, every other input would be fixed. This is the same listing primitive Ordinals and Doginals PSBT markets already use |
+| Slot | Byte `k` (default 1), dog at `in[k]`, payout at `out[k]` | Dog always at input 0 | `SINGLE` binds output `k` to input `k`. With the dog at input 0, its first sat would flow into output 0, which is the seller's own payout, and the dog would go back to the seller. A buyer input ahead of the dog pays the seller's output, so the dog lands on a buyer output. Distinct slots also let one transaction sweep several asks. Two draft listings on mainnet signed the dog at input 0 and can never deliver it (IMPLEMENTERS.md, "Draft lists on mainnet"), so slot 0 is void |
+| Timed asks | 16-bit `lock` decoding to `nLockTime` within ±32768 blocks of the carrier | Full u32 locktime; a wall-clock expiry | `nLockTime` with a non-final dog sequence is enforced by consensus, so a later, cheaper step of a Dutch auction cannot be mined early, even though its signature is public. 16 bits cover about 22 days each way at one block a minute, which is enough to publish a ladder. A wall-clock expiry cannot be enforced on a signature someone already holds |
+| Fees on asks | None in the ask; `pay_to` is the dog's own address | Royalty and venue fields in the payload | Fees do not fit in 80 bytes and are not needed for a valid sale. `ANYONECANPAY` lets the filling venue charge the buyer with its own extra output. Sellers who want royalty terms recorded use the inscribed order (§4), and bids can carry the registry royalty (§20.4) |
+| Authorization and time | The signature alone; chain order instead of `ts` | `asig`, a `ts` window, newer-`ts` rule (§7) | An inscribed order's JSON could be replayed or written by someone else, so it needs `asig` and `ts`. A binary ask contains nothing but signed or chain-derived bytes, so anyone may publish it. That is what lets a share link be published by anyone |
+| Cancel | Move the dog | A cancel message | A signature is bearer: whoever kept a copy can still fill it. Only spending the outpoint makes it unfillable everywhere at once. A cancel message would claim a guarantee it cannot give |
+
+**Bids**
+
+| Decision | Chosen | Alternatives | Why |
+| --- | --- | --- | --- |
+| Funds | A coin at the bidder's own address | Escrow at a venue; a venue-held pre-signed PSDT | Nobody but the bidder can move the coin until the owner accepts. No escrow means no custodian to trust. A venue-held PSDT is invisible to other venues |
+| Signature | Bidder signs `SIGHASH_ALL` over the canonical fill (§20.4) | `SINGLE\|ANYONECANPAY` from the bidder | The fill is fully determined: dog to the bidder, price to the owner, royalty to the registry. Signing all of it means the owner's one signature completes the sale and nothing can be redirected |
+| Coin reference | Output 0 of the tx the carrier's input 0 spends, which must not be output 0 | An outpoint in the payload | Costs zero payload bytes and cannot point at someone else's coin. The carrier spending output 0 itself would destroy the coin, so that case is void |
+| Royalty | A flag; terms read from the verified registry when the bid is served | Address and rate in the payload | Do not fit, and would go stale. If the creator changes terms, the bidder's signature no longer matches the fill, so the bid stops being live instead of paying an amount the bidder never signed |
+| Liveness | Checked when serving (coins unspent, signature against current terms) | Stored as index state | Depends on two outputs and the registry, any of which can change. The chain enforces the rest: an accepted bid is just a valid transaction |
+| Collection-wide bids | Not supported | One signature for "any dog in collection X" | Dogecoin script cannot see which sats an input carries, so no single signature can name "any member". Collection offers stay signed promises (spec.md) |
+
+**Rollout**
+
+| Decision | Chosen | Alternatives | Why |
+| --- | --- | --- | --- |
+| Activation | Mainnet block 6,510,000; testnet and regtest from 0 | Live as soon as an indexer ships | Every indexer starts counting at the same block, so all order books match from the first carrier |
+| Share links | The same 80 bytes, base64url (§20.5) | A venue URL or ID | The link is the order. Any wallet can check it and anyone can publish it on chain, so a link posted anywhere is not tied to the site that made it |
+
 ## 21. Acknowledgements
 
 The §4.1 exact-arithmetic wording, the §18 strict carrier framing, the §9.1 time-buffer approach,

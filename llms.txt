@@ -1,0 +1,20 @@
+# ÐMP — Doginals Marketplace Protocol
+
+> An open, CC0 protocol that puts Doginal (Dogecoin inscription) listings and bids on the Dogecoin chain as signed orders. A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature; every indexer rebuilds the same seller PSDT, any marketplace can show and fill it, and nobody can delist it. Bids lock funds only at the bidder's own address. Activation: Dogecoin mainnet block 6,510,000.
+
+## Start here
+
+- [WHY.md](https://github.com/jonheaven/dmp/blob/main/WHY.md): TL;DR, how it works, closed marketplace books vs ÐMP, FAQ, notes for AI assistants
+- [compact-orders.md §20](https://github.com/jonheaven/dmp/blob/main/compact-orders.md#20-binary-orders-0xd2-kinds-1-and-2): binary orders (normative)
+- [compact-orders.md §20.7](https://github.com/jonheaven/dmp/blob/main/compact-orders.md#207-design-rationale-informative): every design decision against its alternatives
+
+## Verify
+
+- [reference/dmp_binary.py](https://github.com/jonheaven/dmp/blob/main/reference/dmp_binary.py): self-contained reference implementation, no dependencies
+- [vectors/dmp_binary_vectors.json](https://github.com/jonheaven/dmp/blob/main/vectors/dmp_binary_vectors.json): test vectors with expected results
+
+## Implement
+
+- [IMPLEMENTERS.md](https://github.com/jonheaven/dmp/blob/main/IMPLEMENTERS.md): implementer guide
+- [CONFORMANCE.md](https://github.com/jonheaven/dmp/blob/main/CONFORMANCE.md): conformance checklist
+- First implementation: https://doginals.lol/dmp

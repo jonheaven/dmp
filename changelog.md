@@ -173,6 +173,10 @@ Future changes after public launch should be tracked here with clear versioning 
 
 ### 2026-12-15 — Binary orders in one OP_RETURN (compact-orders §20) and one-push `0xD2` framing (§18)
 
+- **§20.7 design rationale** (informative): every binary-order choice against the alternatives considered,
+  starting with why to publish at all when a signature already works off chain. **[WHY.md](WHY.md)**: TL;DR,
+  closed marketplace books vs ÐMP, why venues should join, FAQ. **`llms.txt`** for AI assistants.
+
 - **§18 framing** is now `OP_RETURN` + one minimal push of `d2 ‖ vk ‖ payload` (3..80 bytes, `vk` = version
   nibble ‖ kind nibble). The three-push draft defined no kinds and carried nothing; under the new rule it is void.
 - **§20.3 ask** (`vk` 0x11, 78-byte payload): 6-byte txid prefix + vout, slot, net, lock, 64-byte `r‖s`. The
