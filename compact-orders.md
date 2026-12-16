@@ -1510,6 +1510,11 @@ be mined from block `L + 1`. Several asks pending on one outpoint, with `net` fa
 form a **trustless Dutch auction**. The seller publishes the whole ladder at once, and no step can
 fill early.
 
+**Steps open to everyone at once (informative).** A step is public from its block, so a bot watching
+the chain can fill a cheap step in block `L + 1`, before any person sees it. That is the Dutch auction
+working as signed: a seller should only sign steps they are happy to sell at. Every indexer shows a
+step from block `L`, never earlier, so all books show the same price at every height.
+
 **Publishing many asks (informative).** Each ask needs its own carrier transaction, because only the
 first OP_RETURN of a transaction is read. A wallet publishing a ladder or a bulk listing usually makes
 one funding transaction with an output per carrier. Nodes refuse more than 25 unconfirmed transactions
