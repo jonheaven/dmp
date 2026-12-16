@@ -1510,6 +1510,12 @@ be mined from block `L + 1`. Several asks pending on one outpoint, with `net` fa
 form a **trustless Dutch auction**. The seller publishes the whole ladder at once, and no step can
 fill early.
 
+**Publishing many asks (informative).** Each ask needs its own carrier transaction, because only the
+first OP_RETURN of a transaction is read. A wallet publishing a ladder or a bulk listing usually makes
+one funding transaction with an output per carrier. Nodes refuse more than 25 unconfirmed transactions
+in one ancestor/descendant package, so one funding transaction should feed at most 23 carriers
+(one spare for an unconfirmed input). Larger sets use separate funding coins, or wait a block.
+
 **Fill.** §8.2 with `k` in place of 1: `input[k].prevout == utxo` and `output[k]` is the signed
 output.
 
