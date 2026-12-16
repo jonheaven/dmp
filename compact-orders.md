@@ -1611,12 +1611,19 @@ carrier for the bid was ever seen, iff all of these hold:
 - `in[1]` is a P2PKH spend (`<sig> <pubkey>`, nothing else) whose signature's hashtype byte is `0x01`
   (`SIGHASH_ALL`). Call its key hash the buyer `b`;
 - `out[0]` is P2PKH to `b`, and `out[1]` pays the script of `D`, which is not P2PKH to `b`;
-- every inscription on `D` lands on `out[0]` (§8.1).
+- every inscription on `D` lands on `out[0]` (§8.1);
+- when `T` has three outputs, `out[2]` is the royalty a royalty-flagged bid signs (above): when `T` is
+  processed, the primary collection of the inscription on `D` is `verified` in the registry with a
+  `royalty_address` and `royalty_bps` > 0, `out[2]` pays the script of `royalty_address`, and, with
+  `P = value(out[1]) + value(out[2])`, `value(out[2]) = floor(P × royalty_bps / 10000)` and both
+  `value(out[1])` and `value(out[2])` are at least the dust limit.
 
 The seller is the script of `D`, the buyer is `b`, the price is `value(out[1]) + value(out[2])` (the
-second term only when `out[2]` exists), and `value(out[2])` is recorded as the royalty paid. This is the
-§20.4 canonical fill read from the transaction alone, so every indexer records the same sale without
-needing the registry or the carrier. Consensus has already checked both signatures. A fill whose carrier
+second term only when `out[2]` exists), and `value(out[2])` is recorded as the royalty paid. A third output
+that is not that royalty is not a bid sale: no valid bid signs it, and it would let a buyer count a
+payment to themselves as price. This is the §20.4 canonical fill read from the transaction (and, for a
+royalty, the registry state, which is chain data), so every indexer records the same sale without the
+carrier. Consensus has already checked both signatures. A fill whose carrier
 was also seen is one sale, not two: the carrier's record and the recognised fill share the settlement
 txid. Before the activation height, only fills of bids with a seen carrier count.
 

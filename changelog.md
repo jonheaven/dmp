@@ -6,6 +6,10 @@
   bid fill shape is a bid sale even if no carrier for the bid was seen. Seller, buyer, price and royalty
   are read from the transaction. Fixes sales of bids filled before their carrier was indexed, and makes
   off-chain bids count.
+- **Recognised fills check the royalty output** (§20.4, same activation): a third output counts only
+  when it pays the dog's verified registry royalty address exactly `floor(price × royalty_bps / 10000)`.
+  Otherwise the transaction is not a bid sale. Closes a hole where any third output was counted as
+  royalty and price. dogex checks this from the first block it applies the rule.
 - **Bid links** (§20.5): 80 data bytes plus the coin outpoint, 116 bytes. Bids can now be shared off chain.
 - **Floor offers** (§20.4, informative): one bid per dog, one shared coin; publish what matters, link the rest.
 
