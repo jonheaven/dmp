@@ -1598,15 +1598,46 @@ in §8.2. Any other spend of the dog outpoint ends every bid on it.
 - One coin can back bids on many dogs. The first acceptance spends the coin and ends the rest, which
   gives trait and floor bids without custody.
 - A single-signature bid on "any dog of collection C" is **not** possible. Consensus cannot see which
-  sats carry an inscription, so a seller could fill such a bid with plain coins.
+  sats carry an inscription, so a seller could fill such a bid with plain coins. A floor offer on a
+  collection is one bid per dog, all backed by one coin (see "Floor offers" below).
+
+**Recognised bid fills.** From mainnet block **6,501,000** (any height on testnet and regtest), a
+confirmed transaction `T` is a **bid sale** of the inscriptions on outpoint `D`, whether or not a
+carrier for the bid was ever seen, iff all of these hold:
+
+- `T` has version 2, locktime 0, exactly two inputs, both with sequence `0xffffffff`, and two or three
+  outputs;
+- `in[0]` spends `D`, and `D` holds at least one inscription (§8.1) when `T` is processed;
+- `in[1]` is a P2PKH spend (`<sig> <pubkey>`, nothing else) whose signature's hashtype byte is `0x01`
+  (`SIGHASH_ALL`). Call its key hash the buyer `b`;
+- `out[0]` is P2PKH to `b`, and `out[1]` pays the script of `D`, which is not P2PKH to `b`;
+- every inscription on `D` lands on `out[0]` (§8.1).
+
+The seller is the script of `D`, the buyer is `b`, the price is `value(out[1]) + value(out[2])` (the
+second term only when `out[2]` exists), and `value(out[2])` is recorded as the royalty paid. This is the
+§20.4 canonical fill read from the transaction alone, so every indexer records the same sale without
+needing the registry or the carrier. Consensus has already checked both signatures. A fill whose carrier
+was also seen is one sale, not two: the carrier's record and the recognised fill share the settlement
+txid. Before the activation height, only fills of bids with a seen carrier count.
+
+**Floor offers (informative).** To offer on a whole collection, a wallet signs one bid per dog, all
+naming the same coin, and shares them as bid links (§20.5), or publishes some or all of them as
+carriers. The first owner to accept spends the coin, which ends every other bid on it. Publishing costs
+about 0.01 Ð per dog, so wallets publish the dogs that matter on chain and share the rest as links.
+Recognised fills make a sale from a link count like any other.
 
 ### 20.5 Share links (informative)
 
 The 80 data bytes (`d2 ‖ vk ‖ payload`) are the order wherever they travel. A share link is
 `https://<venue>/o/<base64url(data), no padding>`, whose token is 107 characters. Any wallet can verify an
 ask from a link against the chain and fill it (§20.3), with no venue in the path. A sale of an ask that
-was never published on chain is an ordinary transfer to indexers. Bids are not shared off chain in
-this version, because the coin rule needs a carrier.
+was never published on chain is an ordinary transfer to indexers.
+
+A **bid link** carries the coin too, because without a carrier the coin rule has nothing to point at:
+the token encodes the 80 data bytes followed by the coin's txid (32 bytes, serialized order) and vout
+(4 bytes, little endian), 116 bytes in all (155 characters). The bid is valid iff its signature verifies
+for the canonical fill (§20.4) with that coin, and it is live under the same serving rule. Its sale
+counts through recognised bid fills (§20.4).
 
 ### 20.6 Security notes
 

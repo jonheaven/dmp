@@ -1,5 +1,14 @@
 # Launch Draft Summary
 
+## Recognised bid fills, bid links, floor offers (2026-12-16)
+
+- **Recognised bid fills** (§20.4), from mainnet block **6,501,000**: a transaction with the canonical
+  bid fill shape is a bid sale even if no carrier for the bid was seen. Seller, buyer, price and royalty
+  are read from the transaction. Fixes sales of bids filled before their carrier was indexed, and makes
+  off-chain bids count.
+- **Bid links** (§20.5): 80 data bytes plus the coin outpoint, 116 bytes. Bids can now be shared off chain.
+- **Floor offers** (§20.4, informative): one bid per dog, one shared coin; publish what matters, link the rest.
+
 ## Binary orders activate at 6,500,600 (2026-12-15)
 
 Binary orders (§20) now activate at mainnet block **6,500,600**, moved forward from 6,510,000. The
