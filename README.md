@@ -1,5 +1,3 @@
-<p align="center"><img src="brand/dmp-wordmark.svg" alt="ÐMP, Doginals Marketplace Protocol" width="420"></p>
-
 # ÐMP — Doginals Marketplace Protocol
 
 **This repository is the canonical public specification for ÐMP (`p: "dmp"`).**
@@ -138,7 +136,7 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 | [philosophy-and-design.md](philosophy-and-design.md) | Design principles and philosophy |
 | [collaborative-fees.md](collaborative-fees.md) | Listing-venue / settlement-venue fee split and royalties, in 1.0 `fees` fields, with the draft → 1.0 field mapping |
 | [changelog.md](changelog.md) | Version history |
-| [brand/](brand/) | The ÐMP mark, wordmark, favicon and Verified badge (CC0) |
+| [brand/](brand/) | Shelved logo candidate (not final) |
 | [contributing.md](contributing.md) | How to contribute |
 | [testing.md](testing.md) | Testing approach and scenarios |
 | [EXAMPLES/](EXAMPLES/) | JSON operation examples (incl. `collection-with-parent-inscription.json` for ÐMP 1.0) |

@@ -1,5 +1,9 @@
 # ÐMP brand kit
 
+> **Shelved candidate, not the final mark.** This is candidate A, the folded-page Ð (2026-12-15). The
+> final mark is still being chosen, with a direction that carries more of Dogecoin's fun. Don't
+> publish or embed these files yet.
+
 The ÐMP mark is a Ð whose stem opens like a page of a shared book, with the gold stroke of the Ð bent
 into a check where the page folds: one signed order, verified by anyone.
 
