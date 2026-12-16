@@ -373,6 +373,8 @@ def gen():
                  registry_terms=terms_check)
         if note: c["note"] = note
         cv = dict(coin, value=coin_value) if coin_value is not None else coin
+        # The coin's value as the serving node sees it (gettxout), which a case may set below the tx's.
+        c["coin_value"] = cv["value"]
         try:
             k = parse_carrier(carrier_script(data))
             if not k or k[0] != "ok" or k[2] != 2: raise ValueError("carrier framing")

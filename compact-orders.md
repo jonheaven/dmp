@@ -1592,7 +1592,7 @@ in §8.2. Any other spend of the dog outpoint ends every bid on it.
 ### 20.5 Share links (informative)
 
 The 80 data bytes (`d2 ‖ vk ‖ payload`) are the order wherever they travel. A share link is
-`https://<venue>/o/<base64url(data), no padding>`, which is 107 characters. Any wallet can verify an
+`https://<venue>/o/<base64url(data), no padding>`, whose token is 107 characters. Any wallet can verify an
 ask from a link against the chain and fill it (§20.3), with no venue in the path. A sale of an ask that
 was never published on chain is an ordinary transfer to indexers. Bids are not shared off chain in
 this version, because the coin rule needs a carrier.

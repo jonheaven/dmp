@@ -382,6 +382,7 @@
     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
    },
    "registry_terms": null,
+   "coin_value": 5001000000,
    "expect": {
     "result": "live",
     "coin": "fad83de13b9238d33ad0a64f4627cc4faba6880c798b86f9fb3d5e90f8be2a7a:0",
@@ -411,6 +412,7 @@
     "royalty_bps": 500
    },
    "note": "royalty output enforced by the buyer's SIGHASH_ALL",
+   "coin_value": 5001000000,
    "expect": {
     "result": "live",
     "coin": "fad83de13b9238d33ad0a64f4627cc4faba6880c798b86f9fb3d5e90f8be2a7a:0",
@@ -440,6 +442,7 @@
     "royalty_bps": 750
    },
    "note": "registry changed after signing: void, never pays a stale address",
+   "coin_value": 5001000000,
    "expect": {
     "result": "not-live",
     "reason": "buyer signature does not verify"
@@ -457,6 +460,7 @@
     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
    },
    "registry_terms": null,
+   "coin_value": 5001000000,
    "expect": {
     "result": "not-live",
     "reason": "royalty flag set but the dog has no verified royalty terms"
@@ -474,6 +478,7 @@
     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
    },
    "registry_terms": null,
+   "coin_value": 5001000000,
    "expect": {
     "result": "not-live",
     "reason": "carrier input 0 must spend an output with index > 0"
@@ -491,6 +496,7 @@
     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
    },
    "registry_terms": null,
+   "coin_value": 5001000000,
    "expect": {
     "result": "not-live",
     "reason": "reserved bytes must be 0"
@@ -508,6 +514,7 @@
     "script_hex": "76a914362995a6e6922a04e0b832a80bc56c33709a42d288ac"
    },
    "registry_terms": null,
+   "coin_value": 4999999999,
    "expect": {
     "result": "not-live",
     "reason": "coin below price"
