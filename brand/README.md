@@ -17,6 +17,7 @@ reads and fills ÐMP orders. No permission is needed.
 | `dmp-favicon.svg` | 16–32 px. Drawn on the pixel grid with a thicker stroke; switches to a white Ð in dark mode |
 | `dmp-wordmark.svg`, `dmp-wordmark-white.svg` | Mark plus "MP" and the full name. The mark is the Ð, so never write "ÐMP" next to it |
 | `dmp-verified.svg`, `dmp-verified-dark.svg` | The "ÐMP Verified" badge |
+| `mascot/` | The ÐMP Shibe, a 24×24 pixel mascot (keeper and tag poses), also a shelved candidate |
 
 **Colours.** Gold `#C2A633`, ink `#111111`, white `#FFFFFF`. The gold stroke stays gold on every
 background. Gold is for the mark only: on white it is too faint for text.
