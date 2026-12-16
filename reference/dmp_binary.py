@@ -141,7 +141,7 @@ def push(b):
     return b"\x4d" + struct.pack("<H", len(b)) + b
 
 # ── §18 framing ─────────────────────────────────────────────────────────────
-ACTIVATION = {"dogecoin": 6_510_000, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
+ACTIVATION = {"dogecoin": 6_500_600, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
 UNIT = 100_000
 ASK, BID = 0x11, 0x12
 PAYLOAD_LEN = {1: 78, 2: 78}

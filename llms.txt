@@ -1,6 +1,6 @@
 # ÐMP — Doginals Marketplace Protocol
 
-> An open, CC0 protocol that puts Doginal (Dogecoin inscription) listings and bids on the Dogecoin chain as signed orders. A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature; every indexer rebuilds the same seller PSDT, any marketplace can show and fill it, and nobody can delist it. Bids lock funds only at the bidder's own address. Activation: Dogecoin mainnet block 6,510,000.
+> An open, CC0 protocol that puts Doginal (Dogecoin inscription) listings and bids on the Dogecoin chain as signed orders. A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature; every indexer rebuilds the same seller PSDT, any marketplace can show and fill it, and nobody can delist it. Bids lock funds only at the bidder's own address. Activation: Dogecoin mainnet block 6,500,600.
 
 ## Start here
 

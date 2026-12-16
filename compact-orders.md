@@ -1442,7 +1442,7 @@ orders and batches.
 
 ### 20.1 Activation
 
-A carrier counts only in a block at height ≥ **6,510,000** on mainnet, and at any height on testnet and
+A carrier counts only in a block at height ≥ **6,500,600** on mainnet, and at any height on testnet and
 regtest. Earlier `0xD2` outputs are ignored.
 
 ### 20.2 Common encoding
@@ -1668,7 +1668,7 @@ about as much as an ordinary payment.
 
 | Decision | Chosen | Alternatives | Why |
 | --- | --- | --- | --- |
-| Activation | Mainnet block 6,510,000; testnet and regtest from 0 | Live as soon as an indexer ships | Every indexer starts counting at the same block, so all order books match from the first carrier |
+| Activation | Mainnet block 6,500,600; testnet and regtest from 0 | Live as soon as an indexer ships | Every indexer starts counting at the same block, so all order books match from the first carrier |
 | Share links | The same 80 bytes, base64url (§20.5) | A venue URL or ID | The link is the order. Any wallet can check it and anyone can publish it on chain, so a link posted anywhere is not tied to the site that made it |
 
 ## 21. Acknowledgements

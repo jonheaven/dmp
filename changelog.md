@@ -1,5 +1,12 @@
 # Launch Draft Summary
 
+## Binary orders activate at 6,500,600 (2026-12-15)
+
+Binary orders (§20) now activate at mainnet block **6,500,600**, moved forward from 6,510,000. The
+change was made at tip 6,500,529, before either height, so no carrier was ever counted under the old
+height and no indexer needs to reprocess anything. Testnet and regtest are unchanged (live from 0).
+The other 6,510,000 activations (DXD v2, Dunes parity) are separate protocols and do not move.
+
 ## Draft registry revision 1.2: drop rules (2026-11-21)
 
 Draft, not frozen; it is frozen after the first live drop that uses it. Backward compatible: a

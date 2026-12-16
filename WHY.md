@@ -219,7 +219,7 @@ alone authorizes it.
 No. Inscriptions stay exactly as they are. ÐMP is only how they are listed and traded.
 
 **When does it start?**
-Mainnet block 6,510,000. Testnet and regtest are live from block 0.
+Mainnet block 6,500,600. Testnet and regtest are live from block 0.
 
 **Who controls the spec?**
 Nobody owns it: it is CC0. Changes are proposed in the open ([contributing.md](contributing.md)) and
@@ -242,4 +242,4 @@ repository:
 - First implementation: doginals.lol (marketplace), the Wow wallet, and the dogex indexer. Their source
   is published at the open-source launch. Until then, the reference above is the public
   implementation.
-- Status: pre-launch. Activation is mainnet block 6,510,000.
+- Status: pre-launch. Activation is mainnet block 6,500,600.
