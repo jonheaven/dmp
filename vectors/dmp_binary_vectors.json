@@ -790,27 +790,23 @@
      "price": 10500000000
     },
     {
-     "h": 1011,
-     "spend": "b4"
-    },
-    {
-     "h": 1012,
+     "h": 2450,
      "bid": "b5",
-     "price": 10500000000
+     "price": 50000000000
     }
    ],
    "expect": {
     "counted": [
      "b2",
-     "b4",
-     "b5"
+     "b3",
+     "b4"
     ],
     "end": 2440,
-    "standing": "b5",
+    "top": "b4",
     "log": [
      [
       "b1",
-      "below 10000000000"
+      "below reserve"
      ],
      [
       "b2",
@@ -818,7 +814,7 @@
      ],
      [
       "b3",
-      "below 10500000000"
+      "counted"
      ],
      [
       "b4",
@@ -826,7 +822,7 @@
      ],
      [
       "b5",
-      "counted"
+      "late"
      ]
     ]
    }
@@ -847,27 +843,33 @@
      "price": 10000000000
     },
     {
-     "h": 2441,
+     "h": 2440,
      "bid": "b2",
-     "price": 20000000000
+     "price": 10300000000
+    },
+    {
+     "h": 2441,
+     "bid": "b3",
+     "price": 11000000000
     },
     {
      "h": 2447,
-     "bid": "b3",
+     "bid": "b4",
      "price": 30000000000
     }
    ],
    "expect": {
     "counted": [
      "b1",
-     "b2"
+     "b2",
+     "b3"
     ],
     "end": 2446,
-    "standing": "b2",
+    "top": "b3",
     "log": [
      [
       "b1",
-      "counted"
+      "counted, end 2441"
      ],
      [
       "b2",
@@ -875,6 +877,10 @@
      ],
      [
       "b3",
+      "counted, end 2446"
+     ],
+     [
+      "b4",
       "late"
      ]
     ]
@@ -886,22 +892,22 @@
     "reserve": 0,
     "raise_bps": 0,
     "raise_min": 0,
-    "extend": 0,
+    "extend": 2,
     "end": 1060
    },
    "events": [
     {
-     "h": 1001,
+     "h": 1059,
      "bid": "b1",
      "price": 100000
     },
     {
-     "h": 1002,
+     "h": 1060,
      "bid": "b2",
      "price": 100000
     },
     {
-     "h": 1003,
+     "h": 1061,
      "bid": "b3",
      "price": 200000
     }
@@ -909,22 +915,23 @@
    "expect": {
     "counted": [
      "b1",
+     "b2",
      "b3"
     ],
-    "end": 1060,
-    "standing": "b3",
+    "end": 1063,
+    "top": "b3",
     "log": [
      [
       "b1",
-      "counted"
+      "counted, end 1061"
      ],
      [
       "b2",
-      "below 200000"
+      "counted"
      ],
      [
       "b3",
-      "counted"
+      "counted, end 1063"
      ]
     ]
    }

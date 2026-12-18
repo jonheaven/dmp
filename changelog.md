@@ -7,8 +7,10 @@ Decided in dogespecs ADR-017. Unbuilt everywhere.
 - **Auction terms** (compact-orders §20.8, `0xD2` vk `0x13`): reserve, end block, smallest raise and
   anti-snipe blocks in 21 data bytes, one OP_RETURN, signed by the dog's owner through the carrier's
   input 0 (strict P2PKH, `SIGHASH_ALL`). Counts from mainnet block **6,510,000**. No link form.
-- Bids count in chain order against a *standing* bid (highest counted bid whose coin is unspent).
-  A late counted bid moves the end. The winner is the highest counted bid still live. Sales are
+- Every well-funded bid at or above the reserve by the end block counts; coin spends never change
+  counting, so a reindex gives the same book. A late bid that beats the top by the smallest raise moves
+  the end. One auction per outpoint until the dog moves. The winner is the highest counted bid still
+  live. Sales are
   labelled `won`, `early`, `early_unflagged`, `not_leading`, `bought` or `withdrawn`; labels never
   reverse a sale.
 - **Fee math** for the terms carrier, bid coin, bid carrier and canonical fill. A bid coin must cover

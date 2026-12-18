@@ -318,32 +318,32 @@ def resolve_auction(body, carrier_height, sender_hash, spent, candidates):
     if (c["prev"], c["vout"]) in spent: raise ValueError("carrier spends the dog")
     return dict(a, prev=c["prev"], prevout_vout=c["vout"], script=c["script"], end=carrier_height + a["span"])
 
-def raise_units(standing_units, raise_bps, raise_min_units):
-    return max(-(-standing_units * raise_bps // 10_000), raise_min_units, 1)
+def raise_units(top_units, raise_bps, raise_min_units):
+    return max(-(-top_units * raise_bps // 10_000), raise_min_units, 1)
 
 def auction_book(terms, events):
     """§20.8 counting in chain order. terms: {reserve, raise_bps, raise_min, extend, end} (koinu, blocks).
-    events: [{"h", "bid": id, "price"} | {"h", "spend": id}], all after the terms carrier, each bid already
-    resolved to the dog and live when its carrier was processed. → counted ids, end, standing id."""
-    end, counted, spent, log = terms["end"], [], set(), []
-    def standing():
-        live = [b for b in counted if b["id"] not in spent]
-        return live[-1] if live else None
+    events: [{"h", "bid": id, "price"}], after the terms carrier, each resolved to the dog and well funded.
+    Coin spends never change counting. → counted ids, final end, top id (highest price, earliest on ties)."""
+    end, counted, log = terms["end"], [], []
     for e in events:
-        if "spend" in e:
-            spent.add(e["spend"]); continue
         if e["h"] > end: log.append([e["bid"], "late"]); continue
-        s = standing()
-        need = max(terms["reserve"], UNIT)
-        if s:
-            su = s["price"] // UNIT
-            need = max(need, (su + raise_units(su, terms["raise_bps"], terms["raise_min"] // UNIT)) * UNIT)
-        if e["price"] < need: log.append([e["bid"], "below " + str(need)]); continue
+        if e["price"] < max(terms["reserve"], UNIT): log.append([e["bid"], "below reserve"]); continue
+        top = max((b["price"] for b in counted), default=None)
         counted.append(dict(id=e["bid"], price=e["price"]))
-        log.append([e["bid"], "counted"])
-        if terms["extend"] and e["h"] > end - terms["extend"]: end = e["h"] + terms["extend"]
-    s = standing()
-    return dict(counted=[b["id"] for b in counted], end=end, standing=s["id"] if s else None, log=log)
+        extends = terms["extend"] > 0 and e["h"] > end - terms["extend"]
+        if extends and top is not None:
+            tu = top // UNIT
+            extends = e["price"] >= (tu + raise_units(tu, terms["raise_bps"], terms["raise_min"] // UNIT)) * UNIT
+        if extends:
+            end = e["h"] + terms["extend"]
+            log.append([e["bid"], f"counted, end {end}"])
+        else:
+            log.append([e["bid"], "counted"])
+    best = None
+    for b in counted:
+        if best is None or b["price"] > best["price"]: best = b
+    return dict(counted=[b["id"] for b in counted], end=end, top=best["id"] if best else None, log=log)
 
 # ── vectors ─────────────────────────────────────────────────────────────────
 CHAIN = "dogecoin-regtest"
@@ -504,13 +504,13 @@ def gen():
         ("book-basic", std, [
             dict(h=1001, bid="b1", price=90 * D), dict(h=1002, bid="b2", price=100 * D),
             dict(h=1003, bid="b3", price=104 * D), dict(h=1010, bid="b4", price=105 * D),
-            dict(h=1011, spend="b4"), dict(h=1012, bid="b5", price=105 * D)]),
+            dict(h=2450, bid="b5", price=500 * D)]),
         ("book-anti-snipe", std, [
-            dict(h=2436, bid="b1", price=100 * D), dict(h=2441, bid="b2", price=200 * D),
-            dict(h=2447, bid="b3", price=300 * D)]),
-        ("book-smallest-raise", dict(reserve=0, raise_bps=0, raise_min=0, extend=0, end=H + 60), [
-            dict(h=1001, bid="b1", price=UNIT), dict(h=1002, bid="b2", price=UNIT),
-            dict(h=1003, bid="b3", price=2 * UNIT)]),
+            dict(h=2436, bid="b1", price=100 * D), dict(h=2440, bid="b2", price=103 * D),
+            dict(h=2441, bid="b3", price=110 * D), dict(h=2447, bid="b4", price=300 * D)]),
+        ("book-smallest-raise", dict(reserve=0, raise_bps=0, raise_min=0, extend=2, end=H + 60), [
+            dict(h=1059, bid="b1", price=UNIT), dict(h=1060, bid="b2", price=UNIT),
+            dict(h=1061, bid="b3", price=2 * UNIT)]),
     ]]
 
     out["carrier"] = [dict(name=n, spk_hex=h, expect=e) for n, h, e in [

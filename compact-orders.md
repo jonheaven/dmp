@@ -1769,43 +1769,49 @@ owner can move one.)
 carrier's block, so terms count only as a confirmed carrier. A venue MAY show unconfirmed terms as
 pending.
 
-**One auction at a time.** An outpoint has at most one open auction. The first valid terms in chain order
-open it. Other terms for the same outpoint are ignored while it is open. Once it has closed (below), new
-terms may open another. Any spend of the dog outpoint ends the auction at once, whatever spends it.
+**One auction per outpoint.** The first valid terms in chain order open the auction. Later terms for the
+same outpoint are ignored. Any spend of the dog outpoint ends the auction at once, whatever spends it.
+To change the terms or run the auction again, the owner moves the dog (a self-send) and publishes new
+terms for the new outpoint.
 
 **Bids in the auction.** Process kind-2 carriers (§20.4) in chain order. A bid *counts* for the auction
 when all of these hold:
 
 - its carrier comes after the terms carrier in chain order, in a block at height `h ≤ E` (the end as it
-  stands when the bid's block is processed, after earlier extensions);
+  stands when that bid is reached, after earlier extensions);
 - it resolves to the auction's outpoint;
-- when its carrier is processed, its coin is unspent, `value(coin) ≥ price`, and its signature verifies
-  for the canonical fill with the registry terms current at that point (the §20.4 serving rule applied at
-  height `h` instead of the tip);
-- `price ≥ max(reserve, 1 unit)` and, when there is a *standing* bid, `price ≥ standing + raise` where,
-  in amount units, `raise = max(ceil(standing × raise_bps / 10000), raise_min, 1)`.
+- `price ≥ max(reserve, 1 unit)`;
+- it is *well funded*: `value(coin) ≥ price`, the coin is P2PKH, and the buyer's signature verifies for
+  the canonical fill (§20.4) built with the registry terms current at height `h`.
 
-The *standing* bid at any point in chain order is the highest-priced counted bid whose coin has not been
-spent. Counted bids strictly increase, so a bidder who spends their coin (withdraws) leaves the bid below
-it standing, and the next bid has to beat that one. A bid that does not count is still an ordinary §20.4
+None of these depends on whether a coin has been spent since, so every indexer counts the same bids from
+the chain alone, during a reindex as at the tip. A bid that does not count is still an ordinary §20.4
 bid: the owner may accept it, and the sale is labelled below.
 
-**Anti-snipe.** When a counted bid is in block `h` and `h > E − extend`, the end becomes `E = h + extend`.
-Each extension needs a bid that raises the standing bid with real coins, so a bidding war ends when one
-side stops. There is no cap.
+**Anti-snipe.** Let `top` be the highest price among bids counted before this one. A counted bid in
+block `h` *extends* when `extend > 0`, `h > E − extend`, and either there is no `top` or
+`price ≥ top + raise`, where in amount units `raise = max(ceil(top × raise_bps / 10000), raise_min, 1)`.
+Then the end becomes `E = h + extend`. A small raise still counts and can still win; it just does not move
+the end. Each extension needs a bigger, well-funded bid, so a bidding war ends when one side stops. There
+is no cap. `raise_bps` and `raise_min` therefore gate only extensions; venues SHOULD also show
+`top + raise` as the suggested next bid.
 
 **Close and winner.** The auction is *closed* after block `E` is processed. The *winner* at tip `T` is the
-highest-priced counted bid that is live at `T` (§20.4 serving rule). When the top bidder withdraws after
-the close, the next counted bid that is still live becomes the winner. With no live counted bid the
-auction ended without a sale.
+highest-priced counted bid that is live at `T` (§20.4 serving rule); on equal prices the earlier carrier
+wins. A bidder withdraws by spending their coin, and the next counted bid that is still live becomes the
+winner. With no live counted bid the auction ended without a sale.
+
+**Griefing (informative).** A bidder can post a bid, extend the end, and then withdraw. Every such step
+needs a bigger well-funded bid and two small transaction fees, and the withdrawn bid can never win, so
+the cost grows with each step while the auction itself is unharmed.
 
 **Outcome label (informative).** The chain decides every sale. Indexers only label how the auction ended,
 when the dog outpoint is spent:
 
 | label | when |
 |---|---|
-| `won` | a bid sale (§20.4) of the winner, after the close |
-| `early` | a bid sale before the close of the bid standing at that point, with flag bit 0 set |
+| `won` | a bid sale (§20.4) of a counted bid in a block after `E`, with no higher-priced counted bid still live |
+| `early` | a bid sale of a counted bid in a block at or before `E`, with flag bit 0 set |
 | `early_unflagged` | the same without flag bit 0. The owner broke their own terms; the sale stands |
 | `not_leading` | a bid sale of any other bid, including a bid link (§20.5) that never counted |
 | `bought` | a fill of an ask (§20.3): a buy-now price the owner listed alongside the auction |
