@@ -9,8 +9,13 @@ fields that older indexers ignore, and membership never depends on them. New doc
 - **Trait chunks**: TSV text inscriptions, a `#traits` header of keys, then one row per piece.
 - **`traits` object** on `explicit` / `parent` manifests and `patch.traits` on `collection-update`:
   `traits_root` (SHA-256 over sorted ids and sorted key/value pairs), `traits_count`, `traits_chunks`.
-- Trait status resolves separately (pending / valid / invalid, H + 1440 window); rows only for members.
-- Traits take the manifest's tier; community traits are labelled with their signer.
+- Trait status resolves separately (pending / valid / invalid, H + 1440 window) from the object,
+  chunk bytes and completion heights only. No membership check: rows for non-members are inert.
+- Traits never decide whether an update is accepted; current / pending / `null` rules in §5.1.
+- Strict UTF-8, split on `0x0A` / `0x09` only, controls and bidi characters forbidden.
+- A piece's traits: verified tables first, then the earliest installing op, falling through when a
+  table has no row. Community traits are labelled with their signer; seeding keys must not be inscribers.
+- Activation height set at adoption.
 - Ord galleries are kept for small curated sets: on Doginals the ord tags fit in the final
   transaction only (about 1.4 KB), so a gallery cannot hold a whole collection.
 - Cost ≈ 17.9 Ð for 10,000 pieces × 8 traits; vectors still to write.
