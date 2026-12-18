@@ -150,7 +150,13 @@ Open a discussion issue with the `question` label. If you are unsure about anyth
 ## Decisions: always write down the why
 
 Before changing how something behaves, read the decision log in the dogespecs repo (`docs/DECISIONS.md`) and the
-ADR for that area. When you make or change a product, protocol, fee or community decision, write an ADR there:
-what was decided, **why**, where each Doge Council lens landed, who won any disagreement, and when to revisit it.
-Say why in the commit message too, not only what. Write for someone who has never heard the jargon: if a user
+ADR for that area. Write the why down at the right size:
+
+- **Protocol, wire-format, fee or shared-rule decisions** (anything another indexer, wallet or site relies on): an
+  ADR in dogespecs `docs/` with what was decided, **why**, where each Doge Council lens landed, who won any
+  disagreement, and when to revisit it, plus a row in its `DECISIONS.md`.
+- **Product decisions inside this repo** (a page, a policy, a default): a few lines in this repo's `docs/decisions/`.
+- **Bug fixes and refactors**: no ADR.
+
+Say why in the commit message every time, not only what. Write for someone who has never heard the jargon: if a user
 would not know a term (reinscription, cursed, CLTV), explain it in plain words or use the plain words instead.
