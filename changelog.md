@@ -18,7 +18,9 @@ fields that older indexers ignore, and membership never depends on them. New doc
 - Activation height set at adoption.
 - Ord galleries are kept for small curated sets: on Doginals the ord tags fit in the final
   transaction only (about 1.4 KB), so a gallery cannot hold a whole collection.
-- Cost ≈ 17.9 Ð for 10,000 pieces × 8 traits; vectors still to write.
+- Cost ≈ 17.9 Ð for 10,000 pieces × 8 traits.
+- Vectors: `vectors/collection_traits_vectors.json`, checked by `reference/collection_traits.py`
+  (stdlib only). An all-empty row is the same as no row everywhere but `traits_count`.
 
 ## Recognised bid fills, bid links, floor offers (2026-12-16)
 

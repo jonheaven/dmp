@@ -4,6 +4,9 @@
 reads it or any wallet writes it. **Activation:** a mainnet block height set at adoption (testnet and
 regtest from 0). A `traits` object or `patch.traits` in an op before that height is ignored.
 
+Vectors: [`vectors/collection_traits_vectors.json`](vectors/collection_traits_vectors.json),
+checked by [`reference/collection_traits.py`](reference/collection_traits.py).
+
 Backward compatible: it adds optional fields to registry manifests (collection-registry.md) that
 older indexers ignore (MUST-005). Nothing about members, slugs, tiers or update chains changes: a
 manifest's member list and its update head resolve exactly as in 1.1 whatever its traits do.
@@ -89,7 +92,8 @@ Nothing else separates lines or fields: language helpers such as Python's `split
   keys in one header are unique and non-empty.
 - **Every other line, a row**: first field a canonical id, then exactly one field per header key, in
   header order. An empty field means the piece has no value for that key. At least one row.
-- A row whose fields are all empty is allowed and means the piece has no traits.
+- A row whose fields are all empty is allowed. It counts toward `traits_count`, but everywhere else it
+  is the same as no row: the root leaves it out (§4) and §7 skips it.
 
 Each chunk carries its own header, so chunks are read independently and two chunks may list
 different keys.
@@ -197,7 +201,8 @@ can point cheap updates at the same 8 MB of chunks over and over. Member chunks 
 ## 7. Which traits a piece shows
 
 For a piece X at a given height, the **candidates** are the current tables of every valid, unretired
-manifest whose member set at that height contains X and whose table has a row for X. The piece's
+manifest whose member set at that height contains X and whose table has at least one non-empty
+value for X (an all-empty row is not a row here, because the root does not commit to it). The piece's
 traits come from the first candidate in this order:
 
 1. tables on `verified` manifests before tables on `community` manifests (collection-registry.md §5);
@@ -307,5 +312,5 @@ Doge-coded: open to anyone, free to read, no fee, creators always keep the final
 - [ ] Chunk parse results cached by chunk id.
 - [ ] Tier and installing-op signer exposed in the API.
 - [ ] Reorgs roll it all back.
-- [ ] Vectors (`vectors/collection_traits_vectors.json`, `reference/collection_traits.py`): **to write
-      before adoption.**
+- [ ] `python3 reference/collection_traits.py check vectors/collection_traits_vectors.json` passes
+      against your outputs (chunk-parse reason names are informative; only malformed or not counts).
