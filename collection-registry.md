@@ -14,6 +14,9 @@ collection's creator (`verified`) or someone else (`community`).
 Vectors: [`vectors/collection_registry_vectors.json`](vectors/collection_registry_vectors.json),
 checked by [`reference/collection_registry.py`](reference/collection_registry.py).
 
+Draft extension: [collection-traits.md](collection-traits.md) (revision 1.3, not adopted) puts a
+collection's traits on chain next to its member list.
+
 ---
 
 ## 1. Terms

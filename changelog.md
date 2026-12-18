@@ -1,5 +1,20 @@
 # Launch Draft Summary
 
+## Draft registry revision 1.3: collection traits (2026-12-17)
+
+Draft, not adopted, not implemented; needs the owner's sign-off. Backward compatible: optional
+fields that older indexers ignore, and membership never depends on them. New document:
+[collection-traits.md](collection-traits.md).
+
+- **Trait chunks**: TSV text inscriptions, a `#traits` header of keys, then one row per piece.
+- **`traits` object** on `explicit` / `parent` manifests and `patch.traits` on `collection-update`:
+  `traits_root` (SHA-256 over sorted ids and sorted key/value pairs), `traits_count`, `traits_chunks`.
+- Trait status resolves separately (pending / valid / invalid, H + 1440 window); rows only for members.
+- Traits take the manifest's tier; community traits are labelled with their signer.
+- Ord galleries are kept for small curated sets: on Doginals the ord tags fit in the final
+  transaction only (about 1.4 KB), so a gallery cannot hold a whole collection.
+- Cost ≈ 17.9 Ð for 10,000 pieces × 8 traits; vectors still to write.
+
 ## Recognised bid fills, bid links, floor offers (2026-12-16)
 
 - **Recognised bid fills** (§20.4), from mainnet block **6,501,000**: a transaction with the canonical
