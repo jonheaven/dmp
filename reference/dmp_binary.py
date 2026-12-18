@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ÐMP binary orders (compact-orders.md §18 framing, §20 asks and bids), written from the spec only.
+"""ÐMP binary orders (compact-orders.md §18 framing, §20 asks, bids and auction terms), written from the spec only.
 
 Self-contained: hashlib + hmac and its own secp256k1 arithmetic. No dogex, wow, bitcoinjs or `ecdsa`.
 
@@ -143,8 +143,9 @@ def push(b):
 # ── §18 framing ─────────────────────────────────────────────────────────────
 ACTIVATION = {"dogecoin": 6_500_600, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
 UNIT = 100_000
-ASK, BID = 0x11, 0x12
-PAYLOAD_LEN = {1: 78, 2: 78}
+ASK, BID, AUCTION = 0x11, 0x12, 0x13
+PAYLOAD_LEN = {1: 78, 2: 78, 3: 19}
+AUCTION_ACTIVATION = {"dogecoin": 6_510_000, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
 
 def carrier_script(data):
     return b"\x6a" + push(data)
@@ -289,6 +290,61 @@ def bid_live(body, dog, coin, terms, chain):
 def link(data): return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 def unlink(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
+# ── §20.8 auction terms ─────────────────────────────────────────────────────
+def decode_auction(body):
+    if len(body) != 19: raise ValueError("auction payload must be 19 bytes")
+    reserve_units, span, bps, raise_min = struct.unpack("<IHHH", body[7:17])
+    extend, flags = body[17], body[18]
+    if span == 0: raise ValueError("span must be > 0")
+    if bps > 10_000: raise ValueError("raise_bps above 10000")
+    if flags & 0xFE: raise ValueError("unknown flag bits")
+    return dict(ref6=body[:6], vout=body[6], reserve=reserve_units * UNIT, span=span, raise_bps=bps,
+                raise_min=raise_min * UNIT, extend=extend, early=bool(flags & 1))
+
+def encode_auction(prev_bytes, vout, reserve, span, raise_bps, raise_min, extend, early):
+    assert reserve % UNIT == 0 and raise_min % UNIT == 0
+    return bytes([0xD2, AUCTION]) + prev_bytes[:6] + bytes([vout]) \
+        + struct.pack("<IHHH", reserve // UNIT, span, raise_bps, raise_min // UNIT) + bytes([extend, 1 if early else 0])
+
+def resolve_auction(body, carrier_height, sender_hash, spent, candidates):
+    """sender_hash: hash160 proven from the carrier's input 0 (strict P2PKH, SIGHASH_ALL, §20.8) or None;
+    spent: [(prev, vout)] the carrier spends."""
+    a = decode_auction(body)
+    if sender_hash is None: raise ValueError("input 0 is not a proven P2PKH sender")
+    hits = [c for c in candidates if ref_matches(a["ref6"], a["vout"], c["prev"], c["vout"]) and c["script"] == p2pkh(sender_hash)]
+    if not hits: raise ValueError("no candidate owned by the sender")
+    if len(hits) > 1: raise ValueError("more than one candidate")
+    c = hits[0]
+    if (c["prev"], c["vout"]) in spent: raise ValueError("carrier spends the dog")
+    return dict(a, prev=c["prev"], prevout_vout=c["vout"], script=c["script"], end=carrier_height + a["span"])
+
+def raise_units(standing_units, raise_bps, raise_min_units):
+    return max(-(-standing_units * raise_bps // 10_000), raise_min_units, 1)
+
+def auction_book(terms, events):
+    """§20.8 counting in chain order. terms: {reserve, raise_bps, raise_min, extend, end} (koinu, blocks).
+    events: [{"h", "bid": id, "price"} | {"h", "spend": id}], all after the terms carrier, each bid already
+    resolved to the dog and live when its carrier was processed. → counted ids, end, standing id."""
+    end, counted, spent, log = terms["end"], [], set(), []
+    def standing():
+        live = [b for b in counted if b["id"] not in spent]
+        return live[-1] if live else None
+    for e in events:
+        if "spend" in e:
+            spent.add(e["spend"]); continue
+        if e["h"] > end: log.append([e["bid"], "late"]); continue
+        s = standing()
+        need = max(terms["reserve"], UNIT)
+        if s:
+            su = s["price"] // UNIT
+            need = max(need, (su + raise_units(su, terms["raise_bps"], terms["raise_min"] // UNIT)) * UNIT)
+        if e["price"] < need: log.append([e["bid"], "below " + str(need)]); continue
+        counted.append(dict(id=e["bid"], price=e["price"]))
+        log.append([e["bid"], "counted"])
+        if terms["extend"] and e["h"] > end - terms["extend"]: end = e["h"] + terms["extend"]
+    s = standing()
+    return dict(counted=[b["id"] for b in counted], end=end, standing=s["id"] if s else None, log=log)
+
 # ── vectors ─────────────────────────────────────────────────────────────────
 CHAIN = "dogecoin-regtest"
 SELLER, BUYER, OTHER, CREATOR = 11, 12, 13, 14
@@ -402,6 +458,61 @@ def gen():
         bid_case("bid-coin-below-price", coin_value=price - 1, expect_ok=False),
     ]
 
+    # auction terms (§20.8): the sender is the hash160 proven from the carrier's input 0
+    seller_h, buyer_h = p2pkh_hash(seller_s), p2pkh_hash(buyer_s)
+    twin = dict(prev=dog_prev[:6] + b"\xee" * 26, vout=0, script=seller_s)
+    twin_b = dict(twin, script=buyer_s)
+    def auction_case(name, reserve=100 * 100_000_000, span=1440, bps=500, raise_min=100_000_000, extend=5, early=False,
+                     sender=seller_h, spent=(), cands=None, mutate=None, note=None, expect_ok=True):
+        data = encode_auction(dog_prev, 0, reserve, span, bps, raise_min, extend, early)
+        if mutate: data = mutate(data)
+        cands = cands or [dog_cand]
+        c = dict(name=name, carrier_spk_hex=carrier_script(data).hex(), carrier_height=H,
+                 sender_hash=sender.hex() if sender else None,
+                 carrier_spends=[f"{p[::-1].hex()}:{v}" for p, v in spent],
+                 candidates=[dict(txid=x["prev"][::-1].hex(), vout=x["vout"], script_hex=x["script"].hex()) for x in cands])
+        if note: c["note"] = note
+        try:
+            k = parse_carrier(carrier_script(data))
+            if not k or k[0] != "ok" or k[2] != 3: raise ValueError("carrier framing")
+            res = resolve_auction(k[3], H, sender, list(spent), cands)
+            c["expect"] = dict(result="ok", utxo=f"{res['prev'][::-1].hex()}:{res['prevout_vout']}", reserve=str(res["reserve"]),
+                               span=res["span"], end=res["end"], raise_bps=res["raise_bps"], raise_min=str(res["raise_min"]),
+                               extend=res["extend"], early=res["early"])
+        except ValueError as e:
+            c["expect"] = dict(result="void", reason=str(e))
+        assert (c["expect"]["result"] == "ok") == expect_ok, (name, c["expect"])
+        return c
+
+    out["auctions"] = [
+        auction_case("auction-basic"),
+        auction_case("auction-no-reserve-early", reserve=0, span=60, bps=0, raise_min=0, extend=0, early=True),
+        auction_case("auction-prefix-collision", cands=[twin_b, dog_cand], note="another owner's dog shares ref6 and vout"),
+        auction_case("auction-two-candidates", cands=[twin, dog_cand], expect_ok=False, note="same owner, same ref6 and vout: void"),
+        auction_case("auction-wrong-sender", sender=buyer_h, expect_ok=False),
+        auction_case("auction-no-proven-sender", sender=None, expect_ok=False, note="input 0 not a strict SIGHASH_ALL P2PKH spend"),
+        auction_case("auction-spends-dog", spent=[(dog_prev, 0)], expect_ok=False),
+        auction_case("auction-span-0", mutate=lambda d: d[:13] + b"\x00\x00" + d[15:], expect_ok=False),
+        auction_case("auction-raise-bps-over", mutate=lambda d: d[:15] + struct.pack("<H", 10_001) + d[17:], expect_ok=False),
+        auction_case("auction-flag-bits", mutate=lambda d: d[:20] + b"\x02", expect_ok=False),
+        auction_case("auction-short", mutate=lambda d: d[:-1], expect_ok=False, note="20 data bytes: wrong payload length"),
+    ]
+
+    D = 100_000_000
+    std = dict(reserve=100 * D, raise_bps=500, raise_min=1 * D, extend=5, end=H + 1440)
+    out["auction_book"] = [dict(name=n, terms=t, events=ev, expect=auction_book(t, ev)) for n, t, ev in [
+        ("book-basic", std, [
+            dict(h=1001, bid="b1", price=90 * D), dict(h=1002, bid="b2", price=100 * D),
+            dict(h=1003, bid="b3", price=104 * D), dict(h=1010, bid="b4", price=105 * D),
+            dict(h=1011, spend="b4"), dict(h=1012, bid="b5", price=105 * D)]),
+        ("book-anti-snipe", std, [
+            dict(h=2436, bid="b1", price=100 * D), dict(h=2441, bid="b2", price=200 * D),
+            dict(h=2447, bid="b3", price=300 * D)]),
+        ("book-smallest-raise", dict(reserve=0, raise_bps=0, raise_min=0, extend=0, end=H + 60), [
+            dict(h=1001, bid="b1", price=UNIT), dict(h=1002, bid="b2", price=UNIT),
+            dict(h=1003, bid="b3", price=2 * UNIT)]),
+    ]]
+
     out["carrier"] = [dict(name=n, spk_hex=h, expect=e) for n, h, e in [
         ("ask-shape", "6a4c50d211" + "ab" * 78, dict(result="ok", version=1, kind=1, body_hex="ab" * 78)),
         ("unknown-kind", "6a03d21fff", dict(result="ok", version=1, kind=15, body_hex="ff")),
@@ -423,9 +534,10 @@ def gen():
 def check(path):
     v = json.load(open(path, encoding="utf-8"))
     regen = gen()
-    bad = [k for k in ("asks", "bids", "carrier", "lock") if v.get(k) != regen.get(k)]
+    bad = [k for k in ("asks", "bids", "auctions", "auction_book", "carrier", "lock") if v.get(k) != regen.get(k)]
     if bad: print("MISMATCH:", bad); sys.exit(1)
-    print(f"ok: {len(v['asks'])} asks, {len(v['bids'])} bids, {len(v['carrier'])} carrier, {len(v['lock'])} lock cases")
+    print(f"ok: {len(v['asks'])} asks, {len(v['bids'])} bids, {len(v['auctions'])} auctions, "
+          f"{len(v['auction_book'])} auction books, {len(v['carrier'])} carrier, {len(v['lock'])} lock cases")
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "gen":

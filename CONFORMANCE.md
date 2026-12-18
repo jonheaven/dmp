@@ -27,6 +27,8 @@ differs from a vector, you are wrong or the vector is, and either way please ope
 - [ ] All of `vectors/dmp_hardening_vectors.json` matches: exact fee math at `price` = 2^64−1 (§4.1),
       directed orders (template, sighash, PSDT, invalid shapes, fills; §17), `0xD2` carrier framing (§18)
       and the order-book digest (§19).
+- [ ] All of `vectors/dmp_binary_vectors.json` matches: binary asks, bids, auction terms and auction
+      books (counting, standing bid, anti-snipe), carrier framing and lock heights (compact-orders §20).
 - [ ] Every non-empty OP_RETURN stays a Dogetag whatever else the transaction does, and no ÐMP
       classification changes that (§8.5, `dogetag[]` vectors).
 

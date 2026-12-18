@@ -1423,7 +1423,7 @@ with `h` and the count in decimal. Two indexers at the same block with the same 
 open book. The digest is informative: it is not a validity rule, and an indexer that does not publish it
 is still conformant. Indexers MAY publish it next to the federation fingerprint. Vectors: `book_digest[]`.
 
-## 20. Binary orders (`0xD2` kinds 1 and 2)
+## 20. Binary orders (`0xD2` kinds 1, 2 and 3)
 
 A binary order is a whole ÐMP order in one standard OP_RETURN: 80 bytes, one transaction, no
 inscription. It carries only what the spending signature covers, plus a short pointer to the dog.
@@ -1443,7 +1443,8 @@ orders and batches.
 ### 20.1 Activation
 
 A carrier counts only in a block at height ≥ **6,500,600** on mainnet, and at any height on testnet and
-regtest. Earlier `0xD2` outputs are ignored.
+regtest. Earlier `0xD2` outputs are ignored. Auction terms (kind 3, §20.8) count from mainnet block
+**6,510,000**; a kind-3 carrier in an earlier block is ignored.
 
 ### 20.2 Common encoding
 
@@ -1595,6 +1596,7 @@ in §8.2. Any other spend of the dog outpoint ends every bid on it.
 
 - "Accept best offer" settles with one seller signature.
 - An English auction is the highest live bid at close. A bidder can withdraw by spending the coin.
+  Auction terms (§20.8) let every indexer agree on the reserve, the end block and the leading bid.
 - One coin can back bids on many dogs. The first acceptance spends the coin and ends the rest, which
   gives trait and floor bids without custody.
 - A single-signature bid on "any dog of collection C" is **not** possible. Consensus cannot see which
@@ -1639,6 +1641,8 @@ The 80 data bytes (`d2 ‖ vk ‖ payload`) are the order wherever they travel. 
 `https://<venue>/o/<base64url(data), no padding>`, whose token is 107 characters. Any wallet can verify an
 ask from a link against the chain and fill it (§20.3), with no venue in the path. A sale of an ask that
 was never published on chain is an ordinary transfer to indexers.
+
+Auction terms (kind 3, §20.8) have no link form: they count only as a carrier.
 
 A **bid link** carries the coin too, because without a carrier the coin rule has nothing to point at:
 the token encodes the 80 data bytes followed by the coin's txid (32 bytes, serialized order) and vout
@@ -1713,6 +1717,152 @@ about as much as an ordinary payment.
 | --- | --- | --- | --- |
 | Activation | Mainnet block 6,500,600; testnet and regtest from 0 | Live as soon as an indexer ships | Every indexer starts counting at the same block, so all order books match from the first carrier |
 | Share links | The same 80 bytes, base64url (§20.5) | A venue URL or ID | The link is the order. Any wallet can check it and anyone can publish it on chain, so a link posted anywhere is not tied to the site that made it |
+
+### 20.8 Auction terms (`vk` = `0x13`)
+
+An auction is a dog, its bids (§20.4), and one public promise from the owner: the reserve, the block the
+bidding ends, the smallest raise, and how long a late bid extends the end. Kind 3 carries that promise in
+21 data bytes. It moves no coin and is not an order. It lets every indexer compute the same leading bid
+and the same winner from the chain alone. Settlement is still the §20.4 canonical bid fill: the owner
+signs the winning bid, and that one transaction pays the seller and the royalty and moves the dog.
+
+Payload, 19 bytes:
+
+| off | size | field |
+|---|---|---|
+| 0 | 6 | `ref6`: the dog outpoint's txid prefix (§20.2) |
+| 6 | 1 | `vout` |
+| 7 | 4 | `reserve` (amount units). 0 means no reserve |
+| 11 | 2 | `span`, u16 LE: bidding ends at block `E = H_c + span`. 0 is void |
+| 13 | 2 | `raise_bps`, u16 LE: the smallest raise as a share of the leading bid, in basis points, at most 10000 |
+| 15 | 2 | `raise_min`, u16 LE: the smallest raise in amount units (0.001 Ð), so at most 65.535 Ð |
+| 17 | 1 | `extend`: anti-snipe blocks, 0..255. 0 means none |
+| 18 | 1 | `flags`. Bit 0 = the owner may accept before the end. Other bits MUST be 0 |
+
+`H_c` is the carrier's block height. At one block a minute a `span` of 1440 is about a day, and the
+largest, 65535, about 45 days.
+
+**Authorization.** The terms carry no signature of their own. The owner authorizes them by signing the
+carrier. The *sender* is proven from input 0, the same rule the stack uses for token and registry
+operations:
+
+- input 0's scriptSig is exactly two pushes, `<sig> <pubkey>`, with no witness;
+- the signature's hashtype byte is `0x01` (`SIGHASH_ALL`), so the signer committed to the `OP_RETURN`
+  and no relayer can swap it;
+- the key owns the spent output: when the indexer has the previous output, its script MUST be exactly
+  `P2PKH(hash160(pubkey))`; otherwise the signature MUST verify for the legacy digest of input 0 with
+  that P2PKH script as scriptCode. (A copied public key beside a script that needs no signature proves
+  nothing, so a bare pubkey push never counts.)
+
+The sender is `hash160(pubkey)`. No input of the carrier may spend the dog outpoint itself (that would
+move the dog, §9). Like asks, auction terms are for dogs on P2PKH outputs.
+
+The owner therefore needs a plain coin at the dog's address. A wallet that keeps the dog alone at an
+address sends a small coin there first.
+
+**Resolution.** The candidates are the §20.2 candidates for `ref6 ‖ vout` whose scriptPubKey is
+`P2PKH(sender)`. With exactly one, the terms apply to it. With none, or more than one, the terms are
+void. (Two dogs at one address with the same 48-bit prefix and vout do not happen by accident, and the
+owner can move one.)
+
+**Kind 3 has no link form.** Its authority comes from the carrier's input, and its clock is the
+carrier's block, so terms count only as a confirmed carrier. A venue MAY show unconfirmed terms as
+pending.
+
+**One auction at a time.** An outpoint has at most one open auction. The first valid terms in chain order
+open it. Other terms for the same outpoint are ignored while it is open. Once it has closed (below), new
+terms may open another. Any spend of the dog outpoint ends the auction at once, whatever spends it.
+
+**Bids in the auction.** Process kind-2 carriers (§20.4) in chain order. A bid *counts* for the auction
+when all of these hold:
+
+- its carrier comes after the terms carrier in chain order, in a block at height `h ≤ E` (the end as it
+  stands when the bid's block is processed, after earlier extensions);
+- it resolves to the auction's outpoint;
+- when its carrier is processed, its coin is unspent, `value(coin) ≥ price`, and its signature verifies
+  for the canonical fill with the registry terms current at that point (the §20.4 serving rule applied at
+  height `h` instead of the tip);
+- `price ≥ max(reserve, 1 unit)` and, when there is a *standing* bid, `price ≥ standing + raise` where,
+  in amount units, `raise = max(ceil(standing × raise_bps / 10000), raise_min, 1)`.
+
+The *standing* bid at any point in chain order is the highest-priced counted bid whose coin has not been
+spent. Counted bids strictly increase, so a bidder who spends their coin (withdraws) leaves the bid below
+it standing, and the next bid has to beat that one. A bid that does not count is still an ordinary §20.4
+bid: the owner may accept it, and the sale is labelled below.
+
+**Anti-snipe.** When a counted bid is in block `h` and `h > E − extend`, the end becomes `E = h + extend`.
+Each extension needs a bid that raises the standing bid with real coins, so a bidding war ends when one
+side stops. There is no cap.
+
+**Close and winner.** The auction is *closed* after block `E` is processed. The *winner* at tip `T` is the
+highest-priced counted bid that is live at `T` (§20.4 serving rule). When the top bidder withdraws after
+the close, the next counted bid that is still live becomes the winner. With no live counted bid the
+auction ended without a sale.
+
+**Outcome label (informative).** The chain decides every sale. Indexers only label how the auction ended,
+when the dog outpoint is spent:
+
+| label | when |
+|---|---|
+| `won` | a bid sale (§20.4) of the winner, after the close |
+| `early` | a bid sale before the close of the bid standing at that point, with flag bit 0 set |
+| `early_unflagged` | the same without flag bit 0. The owner broke their own terms; the sale stands |
+| `not_leading` | a bid sale of any other bid, including a bid link (§20.5) that never counted |
+| `bought` | a fill of an ask (§20.3): a buy-now price the owner listed alongside the auction |
+| `withdrawn` | any other spend of the dog outpoint |
+
+A sale labelled `early_unflagged` or `not_leading` is valid. The label tells buyers and venues the owner
+did not keep the terms; it never reverses a sale.
+
+**Not in the book digest.** Auction state is derived from carriers, coin spends and the registry, like bid
+liveness, and is not part of §19.
+
+**Reorgs.** Terms, counted bids and extensions are reverted with their block (§10).
+
+**Fee math (Gas Rule).** Every transaction in the flow must pay
+`ceil(bytes × 0.01 Ð/kB) + 0.01 Ð × (spendable outputs below 0.01 Ð)`, and no output below 0.001 Ð.
+
+| transaction | typical shape | bytes | floor fee | dust add-on |
+|---|---|---:|---:|---|
+| terms carrier | 1 P2PKH input at the dog's address; `OP_RETURN` (23-byte script); change | ~224 | 0.00224 Ð | +0.01 Ð if the change is below 0.01 Ð. Below 0.001 Ð, drop the change into the fee |
+| bid coin tx `A` | 1–2 inputs; coin `A:0`; carrier funding `A:1`; change | ~260 | 0.0026 Ð | +0.01 Ð for each of `A:1` and change below 0.01 Ð. Funding `A:1` with ≥ 0.01 Ð avoids it |
+| bid carrier | spends `A:1`; `OP_RETURN` (83-byte script); change | ~250–284 | 0.0025–0.0028 Ð | the change, if any, as above. Spending `A:1` whole as the fee is simplest |
+| canonical fill | dog + coin in; dog, seller, royalty out | ~374–408 | 0.0038–0.0041 Ð | **+0.01 Ð for `out[0]` when the dog's postage is below 0.01 Ð** (a 0.001 Ð dog always is), and per royalty or seller output below 0.01 Ð |
+
+The fill's fee is `value(coin) − price`, fixed when the bidder makes the coin. A wallet MUST size the
+coin so the fill meets the floor above, or the winning bid is a transaction no Core node relays. For a
+dog with 0.001 Ð postage and outputs above 0.01 Ð, a coin of `price + 0.015 Ð` is enough. Raising a bid
+needs a new coin at the new price: one `A` and one carrier, about 0.015 Ð in all with `A:1` at 0.0125 Ð.
+
+Vectors: `auctions[]` (terms) and `auction_book[]` (counting, standing, anti-snipe) in
+`vectors/dmp_binary_vectors.json`.
+
+### 20.9 Order relays (informative)
+
+Orders do not need the chain to travel. An ask or bid link (§20.5) is valid wherever it is, so any server
+may pass them on. A *relay* is such a server, and relays can pass orders to each other, peer to peer.
+Nothing a relay does changes validity, and no relay is trusted:
+
+- **Every order checks itself.** A relay, wallet or venue verifies an ask against the unspent dog and a
+  bid against its coin, exactly as from a carrier. A relay cannot forge or alter an order, only fail to
+  pass one on. Clients therefore read from more than one relay.
+- **Coins are the spam filter.** A relay SHOULD pass only orders that are live: an ask whose dog is
+  unspent and whose signature verifies, and a bid that is live under §20.4. Junk then needs a real dog
+  or a real coin per order, with no account, key or allowlist in the way. A relay MAY drop orders that
+  stop being live.
+- **The chain is the clock and the record.** Off-chain order is not shared order. Listing safety, auction
+  counting (§20.8), anti-snipe and the end of an auction use carriers and blocks only. A bidder who needs
+  a bid to count publishes it as a carrier before the end block. Relays are for speed; the chain is final.
+- **Any transport.** HTTP between relays, a WebSocket feed to clients, Nostr events whose content is the
+  link token, or anything else. The payload is always the §20.5 token, so a relay on fast hardware and
+  one on a slow line carry the same bytes and give the same answers.
+
+A suggested HTTP shape, so relays can peer without coordination:
+
+- `POST /dmp/relay` with body `{"o":"<link token>"}`: verify, store if live, answer `{"ok":true}` or a
+  reason;
+- `GET /dmp/relay?after=<cursor>&limit=<n>`: live tokens in arrival order, with a `next` cursor;
+- a relay that peers polls its peers' `GET` and submits what it does not have to its own `POST` checks.
 
 ## 21. Acknowledgements
 

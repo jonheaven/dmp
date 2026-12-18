@@ -1,5 +1,25 @@
 # Launch Draft Summary
 
+## Binary auction terms, order relays, small core (2026-12-18)
+
+Decided in dogespecs ADR-017. Unbuilt everywhere.
+
+- **Auction terms** (compact-orders §20.8, `0xD2` vk `0x13`): reserve, end block, smallest raise and
+  anti-snipe blocks in 21 data bytes, one OP_RETURN, signed by the dog's owner through the carrier's
+  input 0 (strict P2PKH, `SIGHASH_ALL`). Counts from mainnet block **6,510,000**. No link form.
+- Bids count in chain order against a *standing* bid (highest counted bid whose coin is unspent).
+  A late counted bid moves the end. The winner is the highest counted bid still live. Sales are
+  labelled `won`, `early`, `early_unflagged`, `not_leading`, `bought` or `withdrawn`; labels never
+  reverse a sale.
+- **Fee math** for the terms carrier, bid coin, bid carrier and canonical fill. A bid coin must cover
+  the fill's soft-dust add-on for a 0.001 Ð dog (about `price + 0.015 Ð`).
+- **Order relays** (§20.9, informative): servers pass link tokens peer to peer, accept only live orders
+  (coins are the spam filter), and never decide validity; auctions use blocks, not relay time.
+- **Small core** (spec.md §1): `counteroffer`, `accept`, `decline` and `vote` are extensions an indexer
+  may skip. The JSON `auction` op stays valid; binary terms are preferred for P2PKH dogs.
+- Vectors: `auctions[]` (11) and `auction_book[]` (3) in `vectors/dmp_binary_vectors.json`, hand-written
+  from `reference/dmp_binary.py`; run `python reference/dmp_binary.py check vectors/dmp_binary_vectors.json`.
+
 ## Draft registry revision 1.3: collection traits (2026-12-17)
 
 Draft, not adopted, not implemented; needs the owner's sign-off. Backward compatible: optional

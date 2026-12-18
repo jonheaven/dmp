@@ -107,9 +107,14 @@ Dogecoin already expresses “this UTXO moves if I get this output” as
   In the draft (pre-1.0) `list` format it was `listing_fee_address` with `market_fee_bps`, and
   `listing_marketplace` was an optional human tag (domain/slug). Indexers MUST NOT treat a tag as a
   payee.
-- **Keep every op.** `list`, `bid`, `auction`, `offer`, `counteroffer`, `accept`, `decline`, `cancel`,
-  `settle`, `transfer`, `collection`, `collection-update`, `vote` remain. This reboot thins the
-  *envelope*, it does not remove the marketplace.
+- **Small core, optional extensions.** For a dog on a P2PKH output the normative core is the binary
+  ask, bid and auction terms ([compact-orders.md](compact-orders.md) §20), cancel by moving the dog,
+  the collection registry and the order-book digest. Each is one standard OP_RETURN or a plain spend.
+  The inscribed ops `list`, `bid`, `auction`, `offer`, `settle`, `cancel`, `transfer`, `collection` and
+  `collection-update` stay valid for what binary orders cannot express (P2SH dogs, declared fees,
+  batches, provenance-grade negotiation). `counteroffer`, `accept`, `decline` and `vote` are
+  **extensions**: an indexer MAY skip them and stays conformant, and their sections apply to indexers
+  that implement them. (ADR-017)
 
 ### Size Guidelines
 
@@ -153,7 +158,7 @@ tx MAY label the sale. It is not required.
 | Write | Fat envelope (`dmp` inscription)? | Preferred default at scale |
 | --- | --- | --- |
 | Collection genesis / `collection-update` | Yes (rare) | Inscription |
-| List / auction terms | Sometimes | Compact inscription; prefer `psdt_hash` over embedded `psdt` when the parent tx is fat |
+| List / auction terms | Sometimes | Binary ask or auction terms in one OP_RETURN ([compact-orders.md](compact-orders.md) §20.3, §20.8) for P2PKH dogs; otherwise a compact inscription, preferring `psdt_hash` over embedded `psdt` when the parent tx is fat |
 | Full PSDT bytes | No (default) | Off-band / venue cache; embed only for portable Buy Now after skinny child UTXO |
 | Bid / offer / decline chatter | No | [DogeTag](dogetag-offers.md) (~40-byte `OP_RETURN`) and/or venue off-chain book |
 | Durable negotiated `offer` / `accept` | Optional | Inscription when parties want provenance-grade negotiation |
@@ -976,6 +981,11 @@ DAO governance receipt used when a collection has `requires_vote = true`.
 
 Auction-native intent. Use this op when auction behavior should be explicit and independently queryable,
 even without a list op.
+
+> **Prefer binary auction terms for P2PKH dogs** ([compact-orders.md](compact-orders.md) §20.8): 21
+> bytes in one OP_RETURN instead of a commit and reveal, bids that are real coins (§20.4), and an end
+> block, anti-snipe and leading bid that every indexer computes the same way. This op stays valid, but
+> its `start_ts` / `expiry` are wall-clock times that no one can enforce on chain. (ADR-017)
 
 #### Schema
 
