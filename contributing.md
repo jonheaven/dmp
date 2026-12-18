@@ -146,3 +146,11 @@ Be direct, technical, and respectful. Critiquing a proposal is encouraged; dismi
 ## Questions?
 
 Open a discussion issue with the `question` label. If you are unsure about anything — whether a change is breaking, what the right section is, or how an edge case should be handled — ask before spending time implementing it.
+
+## Decisions: always write down the why
+
+Before changing how something behaves, read the decision log in the dogespecs repo (`docs/DECISIONS.md`) and the
+ADR for that area. When you make or change a product, protocol, fee or community decision, write an ADR there:
+what was decided, **why**, where each Doge Council lens landed, who won any disagreement, and when to revisit it.
+Say why in the commit message too, not only what. Write for someone who has never heard the jargon: if a user
+would not know a term (reinscription, cursed, CLTV), explain it in plain words or use the plain words instead.
