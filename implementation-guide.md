@@ -433,6 +433,31 @@ GET /activity?from_block=:n&limit=:n    -- delta feed (sniper/aggregator use cas
 GET /policy/fees                   -- current indexer-enforced fee thresholds
 ```
 
+### 11.1 Wallet read profile
+
+A wallet that lists and buys directly needs only these three, under one base URL (dogex:
+`https://dogex.command.dog/api/dmp`). An indexer that serves them works with any such wallet.
+
+```text
+GET {base}/listing/{inscription_id}
+  → { listed_inscription_id, seller, price_koinu, status, version, seller_net_koinu?, order? }
+    `inscription_id` may be the listed inscription or the list op. `status` is "listed" (or "active")
+    while fillable. For a ÐMP 1.0 order (`version: "2"`, binary asks included) `order` is the compact
+    order object exactly as signed. 404 when there is no listing.
+
+GET {base}/listings?seller=:addr&status=active&offset=:n&limit=:n
+  → { listings: [ same fields, `order` optional ], total }
+
+GET {base}/binary/status
+  → { active, activation, height }   -- whether binary orders count at the next block
+```
+
+The indexer only finds listings. Before signing, the wallet rebuilds the seller's template from the
+Doginal's parent transaction and verifies `order.sig`, checks the Doginal still sits at `order.utxo`
+by its own lookup, signs only its own coins with `SIGHASH_ALL`, and checks the finished fill pays
+`order.pay_to` exactly the signed output (§8). A wrong or hostile indexer can hide a listing but can
+not change one. Parent transactions are checked against their txid, so any source will do.
+
 ### Delta feed format (for sniper / aggregator)
 
 ```json
