@@ -111,7 +111,8 @@ Here's the ladder, safest first:
 ### The allowance key
 
 1. **A separate key.** Make the bot its own key. If you derive it from your wallet's seed, use a
-   **hardened** account path (for example `m/44'/3'/7'`). A leaked hardened child key reveals nothing
+   **hardened** account path outside the range wallets hand out for ordinary accounts (Wow uses
+   `m/44'/3'/(7000+N)'/0/0` for bot N). A leaked hardened child key reveals nothing
    about your other accounts. A non-hardened child plus your xpub reveals your whole wallet, so never
    use one. Your wallet can sweep the bot's account at any time without asking the bot. That's
    your kill switch.
