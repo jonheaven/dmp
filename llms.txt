@@ -16,5 +16,6 @@
 ## Implement
 
 - [IMPLEMENTERS.md](https://github.com/jonheaven/dmp/blob/main/IMPLEMENTERS.md): implementer guide
+- [NO-INDEXER.md](https://github.com/jonheaven/dmp/blob/main/NO-INDEXER.md): use ÐMP from a dApp or bot without running an indexer (dogex serves the read profile at https://dogex.command.dog/api/dmp); bots trade from an allowance key, never the owner's seed
 - [CONFORMANCE.md](https://github.com/jonheaven/dmp/blob/main/CONFORMANCE.md): conformance checklist
 - First implementation: https://doginals.lol/dmp

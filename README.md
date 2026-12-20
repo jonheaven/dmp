@@ -40,6 +40,7 @@ shapes identical, so every indexer sees one order book.
 | You are… | Read |
 | --- | --- |
 | **Deciding whether to adopt ÐMP** | **[WHY.md](WHY.md)** |
+| **Building a dApp or bot, no indexer** | **[NO-INDEXER.md](NO-INDEXER.md)**: read orders from any indexer, check them yourself, trade safely from a bot |
 | **Building an indexer, wallet or venue** | **[IMPLEMENTERS.md](IMPLEMENTERS.md)**, then [compact-orders.md](compact-orders.md) |
 | **Already shipped draft (pre-1.0) lists** | **[MIGRATION-from-draft.md](MIGRATION-from-draft.md)** |
 | **Claiming conformance** | [CONFORMANCE.md](CONFORMANCE.md) and [vectors/](vectors/) |
@@ -131,6 +132,7 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 | [drop-rules.md](drop-rules.md) | Draft registry 1.2: public mints written into the manifest (open/close heights, price, venue fee, supply, block-hash trait seed), enforced by indexers as membership |
 | [dogetag-offers.md](dogetag-offers.md) | Lightweight OP_RETURN offer signaling extension |
 | [implementation-guide.md](implementation-guide.md) | How to build a compliant indexer |
+| [NO-INDEXER.md](NO-INDEXER.md) | Use ÐMP from a dApp or bot with no indexer of your own; the L1-safe bot pattern |
 | [security.md](security.md) | Threat model, mitigations, and [what is guaranteed vs verified](security.md#21-what-is-guaranteed-vs-verified) |
 | [adoption-roadmap.md](adoption-roadmap.md) | Phased adoption strategy |
 | [philosophy-and-design.md](philosophy-and-design.md) | Design principles and philosophy |

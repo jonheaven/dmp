@@ -458,7 +458,64 @@ by its own lookup, signs only its own coins with `SIGHASH_ALL`, and checks the f
 `order.pay_to` exactly the signed output (§8). A wrong or hostile indexer can hide a listing but can
 not change one. Parent transactions are checked against their txid, so any source will do.
 
+### 11.2 dApp read profile
+
+A dApp, bot or aggregator that keeps no ÐMP index of its own needs the wallet profile plus the
+following. An indexer that serves them, under the same base URL, works with every such client. A
+step-by-step guide for clients is [NO-INDEXER.md](NO-INDEXER.md).
+
+```text
+GET {base}
+  → { protocol: "ÐMP 1.0", profiles: ["wallet-read", "dapp-read"], height, read: {...},
+      check: {...}, write: {...} }      -- every path this indexer serves; clients start here
+
+GET {base}/listings?status=active&collection_id=:id&seller=:addr
+                   &min_price_koinu=:n&max_price_koinu=:n
+                   &sort=price_asc|price_desc|newest|oldest&include=order&offset=:n&limit=:n
+  → { listings: [...], total }
+    `collection_id`: a parent inscription id (its children) or an indexer-defined slug.
+    Prices are inclusive, in whole koinu. With `include=order` each compact-order row carries
+    `order` exactly as signed, so a client fills a page with no extra calls. Unknown `sort` → 400.
+
+GET {base}/activity?from_block=:n&to_block=:n&limit=:n
+  → delta feed (below). Events are ordered by block, oldest first. A page ends on a whole block;
+    when `truncated` is true, ask again from `next_from_block`.
+
+GET {base}/bids/{inscription_id}          -- §20.4 bids; a live bid carries the unsigned fill
+GET {base}/auctions?state=live  · GET {base}/auction/{inscription_id}
+GET {base}/sales/{inscription_id}
+POST {base}/verify-order { order }       -- advisory second opinion, never a substitute for §11.1
+```
+
+The §11.1 rule holds for every one of these: the indexer finds, the client checks. A client
+MUST NOT sign from indexer data alone.
+
+### 11.3 Bots and agents
+
+A bot that trades ÐMP is a wallet with no human at the keyboard, so §11.1 applies in full, plus:
+
+- **The key stays with the bot's owner.** No indexer, venue or service holds a bot's key. An
+  indexer serves reads and relays signed transactions only.
+- **Bounded by coins, not promises.** Dogecoin script can't cap a hot key's daily spend, so a bot
+  SHOULD trade from an allowance key that holds only its budget. If it is derived from the owner's
+  seed, it MUST use a hardened account path, so a leaked bot key reveals no other account.
+- **Purchases leave the bot.** A bot SHOULD send bought dogs to its owner's address
+  (`buyerReceiveAddress`), not hold them on the allowance key.
+- **Caps outside the model.** Per-item price caps, daily spend caps and collection allowlists are
+  set in configuration the bot can't change. When a language model drives the bot, it never
+  sees the key.
+- **Sighash allowlist.** `SIGHASH_ALL` for its own coins and `0x83` for its own listing templates
+  only. Any other type is refused before the key is used.
+- **Price from your own cap.** An indexer can hide listings. A bot's maximum price MUST NOT come
+  from the indexer's floor alone.
+- **Payments that are not trades** (tips, API calls) SHOULD use a Ðrip tab (ADR-023/ADR-025): it
+  expires and refunds the owner with no help from the bot.
+
 ### Delta feed format (for sniper / aggregator)
+
+`price` and `price_koinu` carry the same value. `tx_index` is optional. A `list` (or `auction`) event
+carries the order's `status` at the time of the read. Cancels and moves have no event of their own, so
+reconcile against `/listings?status=active`.
 
 ```json
 {
@@ -482,9 +539,13 @@ not change one. Parent transactions are checked against their txid, so any sourc
       "price": "500000000",
       "settlement_txid": "9f8e..."
     }
-  ]
+  ],
+  "truncated": false
 }
 ```
+
+When `truncated` is true the answer also has `next_from_block`. `to_block` is the last block the page
+covers.
 
 ---
 
