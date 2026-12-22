@@ -1444,7 +1444,7 @@ orders and batches.
 
 A carrier counts only in a block at height ≥ **6,500,600** on mainnet, and at any height on testnet and
 regtest. Earlier `0xD2` outputs are ignored. Auction terms (kind 3, §20.8) count from mainnet block
-**6,510,000**; a kind-3 carrier in an earlier block is ignored.
+**6,509,200**; a kind-3 carrier in an earlier block is ignored.
 
 ### 20.2 Common encoding
 

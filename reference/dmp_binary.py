@@ -145,7 +145,7 @@ ACTIVATION = {"dogecoin": 6_500_600, "dogecoin-testnet": 0, "dogecoin-regtest": 
 UNIT = 100_000
 ASK, BID, AUCTION = 0x11, 0x12, 0x13
 PAYLOAD_LEN = {1: 78, 2: 78, 3: 19}
-AUCTION_ACTIVATION = {"dogecoin": 6_510_000, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
+AUCTION_ACTIVATION = {"dogecoin": 6_509_200, "dogecoin-testnet": 0, "dogecoin-regtest": 0}
 
 def carrier_script(data):
     return b"\x6a" + push(data)

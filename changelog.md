@@ -1,12 +1,22 @@
 # Launch Draft Summary
 
+## Auction terms activate at 6,509,200 (2026-12-22)
+
+Auction terms (§20.8, `0xD2` kind 3) now count from mainnet block **6,509,200**, moved forward from
+6,510,000. The change was made at tip 6,509,106, before either height, so no terms were ever counted
+under the old height and no indexer needs to reprocess anything. An indexer that still uses 6,510,000
+misses every auction opened in between, so update before 6,509,200. Nothing else about the rules
+changes. Testnet and regtest are unchanged (live from 0). Other 6,510,000 activations (DXD v2, Dunes
+parity) are separate protocols and do not move.
+
 ## Binary auction terms, order relays, small core (2026-12-18)
 
 Decided in dogespecs ADR-017. Unbuilt everywhere.
 
 - **Auction terms** (compact-orders §20.8, `0xD2` vk `0x13`): reserve, end block, smallest raise and
   anti-snipe blocks in 21 data bytes, one OP_RETURN, signed by the dog's owner through the carrier's
-  input 0 (strict P2PKH, `SIGHASH_ALL`). Counts from mainnet block **6,510,000**. No link form.
+  input 0 (strict P2PKH, `SIGHASH_ALL`). Counts from mainnet block **6,509,200** (first set to
+  6,510,000, see above). No link form.
 - Every well-funded bid at or above the reserve by the end block counts; coin spends never change
   counting, so a reindex gives the same book. A late bid that beats the top by the smallest raise moves
   the end. One auction per outpoint until the dog moves. The winner is the highest counted bid still
