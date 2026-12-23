@@ -1086,6 +1086,9 @@ would need a different template and is not defined here (§16.14).
 
 ### 16.12 Size and fee economics
 
+This table compares batches with inscribed single orders. Binary asks (§20) are smaller than both: see
+"Publishing many asks" in §20.3.
+
 Model: placeholder-length strings (34-char addresses, 72 B DER signatures, 66-hex ids, 87-char `asig`).
 Single order body 792 B with `fees` + `expiry` + `asig`, which matches §13's measured 800 B (a 1% model error).
 Reveal overhead is 236 B per reveal part (derived from §13: 918 B reveal for a 682 B body), plus 32 B
@@ -1517,10 +1520,19 @@ working as signed: a seller should only sign steps they are happy to sell at. Ev
 step from block `L`, never earlier, so all books show the same price at every height.
 
 **Publishing many asks (informative).** Each ask needs its own carrier transaction, because only the
-first OP_RETURN of a transaction is read. A wallet publishing a ladder or a bulk listing usually makes
-one funding transaction with an output per carrier. Nodes refuse more than 25 unconfirmed transactions
-in one ancestor/descendant package, so one funding transaction should feed at most 23 carriers
-(one spare for an unconfirmed input). Larger sets use separate funding coins, or wait a block.
+first OP_RETURN of a transaction is read. Nodes refuse more than 25 unconfirmed transactions in one
+ancestor/descendant package. There are two ways to pay for a set:
+
+- **Chain (cheapest).** Each carrier spends the change of the one before it: one input, the carrier and
+  the change, 284 bytes, so 0.00284 Ð at 0.01 Ð/kB. Keep the change at 0.01 Ð or more, or Core's dust
+  charge applies. One coin should feed at most 24 carriers (one spare for an unconfirmed coin). A
+  refused carrier holds back the ones after it.
+- **Fan-out.** One funding transaction makes an output per carrier, for at most 23 carriers. Each output
+  must be 0.01 Ð or more to avoid the dust charge, and the carrier spends all of it, so every order costs
+  about 0.01 Ð. The carriers do not depend on each other.
+
+Larger sets use separate coins, or wait a block. For 100 asks at 0.01 Ð/kB, chains cost about 0.28 Ð
+(28 kB) and fan-out about 1.04 Ð (29 kB). Two batches of 50 (§16) cost about 0.43 Ð (41 kB).
 
 **Fill.** §8.2 with `k` in place of 1: `input[k].prevout == utxo` and `output[k]` is the signed
 output.
