@@ -229,7 +229,7 @@ export function compareBooks(book, theirs, at) {
     }
     const r = book.row(a);
     const fields = [
-      ['inscription', r.listed_inscription_id, t.listed_inscription_id],
+      ['inscription', r.listed_inscription_id, t.listed_inscription_id, r.maybe_older_inscription ? ' (we could not look back far enough to be sure ours is the oldest)' : ''],
       ['seller', r.seller, t.seller],
       ['price', r.price_koinu, t.price_koinu],
       ...(t.order ? [['coin', r.order.utxo, t.order.utxo], ['signature', r.order.sig, t.order.sig]] : []),
@@ -258,7 +258,7 @@ async function compare(book, base) {
   }
   const r = compareBooks(book, rows, height);
   console.log(`At block ${r.block}: ${r.same} orders are the same in both books.`);
-  for (const d of r.different) console.log(`DIFFERENT  ${d.id}\n${d.fields.map(([k, a, b]) => `           ${k}: ours ${a}, theirs ${b}`).join('\n')}`);
+  for (const d of r.different) console.log(`DIFFERENT  ${d.id}\n${d.fields.map(([k, a, b, why = '']) => `           ${k}: ours ${a}, theirs ${b}${why}`).join('\n')}`);
   for (const d of r.onlyTheirs) console.log(`ONLY THEIRS  ${d.id}  (${d.why})`);
   for (const d of r.onlyOurs) console.log(`ONLY OURS  ${d.id}  dog ${d.dog}, block ${d.block}`);
   const odd = r.different.length + r.onlyTheirs.length + r.onlyOurs.length;

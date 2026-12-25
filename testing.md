@@ -95,11 +95,15 @@ A sale is settled at 6 confirmations of the sale itself (§8.2). Each of these w
 - the buyer lists it again;
 - the dog is sold a second time. Both sales are kept.
 
-### 11. Open question: two inscriptions on one koinu
+### 11. Two inscriptions on one koinu
 
 An ask means "the inscription at the lowest offset on the outpoint" (§20.3). A second inscription made on a koinu that
-already holds one gives two at the same offset, and the spec doesn't say which is meant. The coin, the price and the sale
-are the same either way; only the name in the book differs. Found 2026-12-25 by comparing two readers on random chains.
+already holds one gives two at the same offset. The order means the **oldest** (ADR-043, 2026-12-25). The coin, the price
+and the sale are the same either way; only the name in the book differs. Check all three:
+
+- the newer one is made straight on top of the older: the older is named;
+- the dog moves several times in between: still the older;
+- a newer inscription at a *lower* offset than an old one: the lower offset is named, whatever its age.
 
 `book/book.test.mjs` runs these on made-up chains. `node book/dmp-book.mjs compare <index>` compares two live books.
 

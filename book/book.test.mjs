@@ -321,8 +321,8 @@ test('a sale stays a sale: the buyer lists the dog again at once, sells it, and 
   assert.deepEqual(book.allSales().map((s) => [s.dog, s.seller, s.buyer]), [[id, seller.address, buyer.address], [id, buyer.address, other.address]]);
 });
 
-test('two inscriptions on one sat: it is one coin and one listing, under the newer name', async () => {
-  const { core, dog, money } = setUp();
+test('two inscriptions on one sat: it is one coin and one listing, under the older name', async () => {
+  const { core, dog, id, money } = setUp();
   const again = make([{ ...dog, sig: ordScript(Buffer.from([0x51]), push(Buffer.from('text/plain')), Buffer.from([0]), push(Buffer.from('much'))) }, money[0]],
     [out(100_000, seller), out(money[0].value - 1_000_000n, miner)]);
   core.mine([again]);
@@ -330,10 +330,38 @@ test('two inscriptions on one sat: it is one coin and one listing, under the new
   core.mine([post(money[1], askData(both, seller, 5 * DOGE))]);
   const book = bookOn(core);
   await book.follow();
-  assert.deepEqual(open(book), [[`${both.txid}i0`, 5 * DOGE]]);
+  assert.deepEqual(open(book), [[id, 5 * DOGE]]);
+  assert.equal('maybe_older_inscription' in book.row(book.asks[0]), false);
   core.mine([buy(both, money[2], 5 * DOGE)]);
   await book.follow();
   assert.equal(book.allSales().length, 1);
+});
+
+test('looking for an older one stops at the first inscription ever, or says that it had to stop', async () => {
+  const { core, dog, id, money } = setUp();
+  let coin = dog;
+  let pay = money[0];
+  const step = (sig) => {
+    const tx = make([sig ? { ...coin, sig } : coin, pay], [out(100_000, seller), out(pay.value - 1_000_000n, miner)]);
+    core.mine([tx]);
+    [coin, pay] = [coinOf(tx), coinOf(tx, 1)];
+  };
+  for (let i = 0; i < 40; i++) step();
+  step(ordScript(Buffer.from([0x51]), push(Buffer.from('text/plain')), Buffer.from([0]), push(Buffer.from('much'))));
+  const newer = `${coin.txid}i0`;
+  const prev = R.innerId(coin.txid);
+  const look = (first, tx = core.tx.bind(core)) => {
+    const book = bookOn(Object.assign(Object.create(core), { tx, heightOf: core.heightOf }));
+    book.net = { ...net, first };
+    return book.dogOn(prev, 0);
+  };
+  assert.deepEqual(await look(1), { state: 'found', inscription: id, offset: '0', oldest: true });
+  assert.equal((await look(30)).inscription, newer, 'nothing before block 30 can be an inscription, so it does not go there');
+  assert.equal((await look(30)).oldest, true);
+  // A sat with a very long past.
+  const long = R.shownId(dog.prev ?? R.innerId(dog.txid));
+  const loop = async (p) => (R.shownId(p) === long ? { ...(await core.tx(prev)), inputs: [{ ...spend(dog), script: push(Buffer.alloc(71, 7)) }] } : core.tx(p));
+  assert.deepEqual(await look(1, loop), { state: 'found', inscription: newer, offset: '0', oldest: false });
 });
 
 test('two timed asks that open at the same block: the first stands unless the second is cheaper', async () => {
@@ -612,8 +640,8 @@ function forward(core) {
   const name = (prev, vout) => `${R.shownId(prev)}:${vout}`;
   let timed = [];
   const enter = (a, h) => {
-    // Two on one sat: the newer one's name, as the book gives it. The spec does not say yet (README.md, "Known gaps").
-    const on = [...dogs].reverse().filter(([, d]) => d.coin === a.coin).sort((x, y) => (x[1].at < y[1].at ? -1 : x[1].at > y[1].at ? 1 : 0));
+    // `dogs` is in order of birth, and sorting keeps that order for two on one sat: the oldest is first (§20.3).
+    const on = [...dogs].filter(([, d]) => d.coin === a.coin).sort((x, y) => (x[1].at < y[1].at ? -1 : x[1].at > y[1].at ? 1 : 0));
     if (!on.length) return;
     const now = listed.get(on[0][0]);
     if (now?.open && now.coin === a.coin && (a.net > now.net || (a.sig === now.sig && a.slot === now.slot && a.locktime === now.locktime))) return;

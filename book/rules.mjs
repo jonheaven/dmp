@@ -10,9 +10,10 @@ import { createHash } from 'node:crypto';
 // ---------- networks ----------
 
 export const NETWORKS = {
-  main: { chain: 'dogecoin', p2pkh: 0x1e, p2sh: 0x16, port: 22555, folder: '', orders: 6_500_600, fills: 6_501_000 },
-  test: { chain: 'dogecoin-testnet', p2pkh: 0x71, p2sh: 0xc4, port: 44555, folder: 'testnet3', orders: 1, fills: 1 },
-  regtest: { chain: 'dogecoin-regtest', p2pkh: 0x6f, p2sh: 0xc4, port: 18332, folder: 'regtest', orders: 1, fills: 1 },
+  // `first`: no inscription is older than this block. `orders`, `fills`: where §20 starts to count.
+  main: { chain: 'dogecoin', p2pkh: 0x1e, p2sh: 0x16, port: 22555, folder: '', first: 4_600_000, orders: 6_500_600, fills: 6_501_000 },
+  test: { chain: 'dogecoin-testnet', p2pkh: 0x71, p2sh: 0xc4, port: 44555, folder: 'testnet3', first: 1, orders: 1, fills: 1 },
+  regtest: { chain: 'dogecoin-regtest', p2pkh: 0x6f, p2sh: 0xc4, port: 18332, folder: 'regtest', first: 1, orders: 1, fills: 1 },
 };
 
 // ---------- bytes and hashes ----------

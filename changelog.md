@@ -1,5 +1,12 @@
 # Launch Draft Summary
 
+## Which inscription a binary order names (2026-12-25)
+
+§20.3 said "the inscription at the lowest offset". Two can share one koinu, and it didn't say which is meant. Now it does:
+the **oldest**. dogex already did this in nearly every case, so no order changes hands or price; an index that named the
+newer one shows a different name for the same coin. Venues should also show everything else on the coin, because the
+buyer gets all of it. The why is in dogespecs ADR-043.
+
 ## The order book from your own Dogecoin Core (2026-12-25)
 
 No rule changes. New program in [book/](book/): it reads every binary listing and bid (§20) out of a Dogecoin Core you

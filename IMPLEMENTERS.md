@@ -21,7 +21,7 @@ Fees are declared only in the order's `fees` object (§4, §4.1). The flat draft
 Only the seller's net payout is enforced by the signature. Royalties and venue fees are verified and
 flagged, never enforced: [what is guaranteed vs verified](security.md#21-what-is-guaranteed-vs-verified).
 
-## The five rules people get wrong
+## The six rules people get wrong
 
 1. **The location rule is ord FIFO** (§8.1). Each sat's absolute position is the sum of the
    earlier input values plus its offset. Walk the outputs in order, skipping zero-value
@@ -37,10 +37,13 @@ flagged, never enforced: [what is guaranteed vs verified](security.md#21-what-is
 3. **Validity never depends on an outside service.** Every validity decision uses chain data from
    your own node. External owner lookups (another indexer's API) are advisory and are for display
    only. Your answer MUST be identical after a reindex or a reorg.
-4. **One OP_RETURN.** Standard relay allows one. The `dmp2` venue tag is optional. When a
+4. **Oldest name wins.** Two inscriptions can sit on one koinu. A binary order names the oldest one at the
+   lowest offset (§20.3), and the buyer gets everything on the coin. Sorting by offset alone leaves it to
+   luck: break the tie by age.
+5. **One OP_RETURN.** Standard relay allows one. The `dmp2` venue tag is optional. When a
    venue's own OP_RETURN is present instead (no brand tags are part of ÐMP), it wins and
    `settlement_fee_ok` is `null` (§8.3). Only the first OP_RETURN is read.
-5. **Cover historical inscriptions.** Many dogs were inscribed before the launch floor. An index that starts
+6. **Cover historical inscriptions.** Many dogs were inscribed before the launch floor. An index that starts
    later cannot place them, and will mark live orders `invalid`. Index from the Doginals floor, or
    report the dog as unknown instead of guessing.
 

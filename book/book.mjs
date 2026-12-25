@@ -18,10 +18,13 @@ const RUN_UP = 10_000;
 const MARKS = 500;
 /** Transactions read while looking for the dog on one coin. A dog is normally found within a handful. */
 const TRACE = 400;
+/** And while making sure there is no older one on the same koinu, which can mean going back years (ADR-043). */
+const TRACE_OLDER = 2_000;
 const NOTES = 5_000;
-const FORMAT = 1;
+const FORMAT = 2;
 
 const spentKey = (prev, vout) => Buffer.concat([prev.subarray(0, 11), Buffer.from([vout])]);
+const MAYBE = 'an older inscription may share its koinu: too far back to tell';
 const utxo = (c) => `${c.txid}:${c.vout}`;
 const pass = (e) => {
   if (e.code === -5) return null; // Core knows no such transaction
@@ -282,9 +285,10 @@ export class Book {
       this.#note(tx, at, 'refused', 'there is no inscription on that coin');
       return null;
     }
+    if (dog.oldest === false) this.#note(tx, at, 'unchecked', MAYBE);
     return {
       txid: shownId(coin.prev), vout: coin.vout, value: String(coin.value), script: coin.script.toString('hex'), sure,
-      dog: dog.inscription, offset: dog.offset,
+      dog: dog.inscription, offset: dog.offset, oldest: dog.oldest,
     };
   }
 
@@ -383,6 +387,7 @@ export class Book {
     if (dog.state === 'none') return;
     if (dog.state === 'unknown') return this.#note(tx, at, 'unchecked', 'looks like an accepted bid, but the coin was too old to trace');
     if (BigInt(dog.offset) >= tx.outputs[0].value) return;
+    if (!dog.oldest) this.#note(tx, at, 'unchecked', MAYBE);
     if (shape.royalty) return this.#note(tx, at, 'unchecked', 'looks like an accepted bid with a royalty, which this program does not check');
     this.sales.push({
       id: `fill:${shownId(tx.hash)}`, height: at.height, time: at.time, txid: shownId(tx.hash), dog: dog.inscription, price: String(shape.price),
@@ -394,29 +399,37 @@ export class Book {
 
   /**
    * Walk back through the transactions that made this coin until one of them is an inscription's birth (§8.1).
-   * { state: 'found', inscription, offset } | 'none' (every sat goes back to a miner) | 'unknown' (gave up looking).
+   * { state: 'found', inscription, offset, oldest } | 'none' (every sat goes back to a miner, or to before the first
+   * inscription) | 'unknown' (gave up looking).
    *
-   * Nearest first, so a dog that moved ten times is found in about ten steps whatever else is on the coin. An older
-   * inscription under a newer one, on the very same sat, is not looked for.
+   * Nearest first, so a dog that moved ten times is found in about ten steps whatever else is on the coin. Then only its
+   * own sat is followed further back, because an older inscription there is the one the order names (§20.3).
+   * `oldest` is false when that search was cut short.
    */
   async dogOn(prev, vout) {
     const tx = await this.core.tx(prev);
-    const queue = [{ prev, vout, from: 0n, to: tx.outputs[vout].value, at: 0n }];
+    const queue = [{ prev, vout, from: 0n, to: tx.outputs[vout].value, at: 0n, steps: 0 }];
     let best = null;
     let left = TRACE;
+    const answer = (oldest) => (best
+      ? { state: 'found', inscription: best.id, offset: String(best.at), oldest }
+      : { state: oldest ? 'none' : 'unknown', inscription: null, offset: null });
     while (queue.length) {
       const part = queue.shift();
-      if (best && part.at >= best.at) continue;
-      if (left <= 0) return best ? { state: 'found', inscription: best.id, offset: String(best.at) } : { state: 'unknown', inscription: null, offset: null };
-      const t = await this.core.tx(part.prev);
+      if (best && part.at > best.at) continue; // at the same place is the same sat, further back
+      if (left <= 0) return answer(false);
+      if (part.steps % 16 === 15 && (await this.#beforeAll(part.prev))) continue;
+      let t = await this.core.tx(part.prev);
       left--;
       if (isCoinbase(t)) continue;
-      const start = t.outputs.slice(0, part.vout).reduce((n, o) => n + o.value, part.from);
-      const end = start + part.to - part.from;
-      const id = start === 0n ? await this.#bornIn(t) : null;
-      if (id) {
-        best = { id, at: part.at };
-        continue;
+      let start = t.outputs.slice(0, part.vout).reduce((n, o) => n + o.value, part.from);
+      let end = start + part.to - part.from;
+      const birth = start === 0n ? await this.#bornIn(t) : null;
+      if (birth) {
+        if (!best) left = TRACE_OLDER;
+        best = { id: `${shownId(birth.hash)}i0`, at: part.at };
+        t = birth;
+        [start, end] = [0n, 1n];
       }
       let sat = 0n;
       for (const i of t.inputs) {
@@ -425,17 +438,24 @@ export class Book {
         left--;
         const lo = start > sat ? start : sat;
         const hi = end < sat + value ? end : sat + value;
-        if (lo < hi) queue.push({ prev: i.prev, vout: i.vout, from: lo - sat, to: hi - sat, at: part.at + lo - start });
+        if (lo < hi) queue.push({ prev: i.prev, vout: i.vout, from: lo - sat, to: hi - sat, at: part.at + lo - start, steps: part.steps + 1 });
         sat += value;
       }
     }
-    return best ? { state: 'found', inscription: best.id, offset: String(best.at) } : { state: 'none', inscription: null, offset: null };
+    return answer(true);
   }
 
-  /** The inscription this transaction completes, or null. A big one runs over many: its name is the first one's (§8.1). */
+  /** Was this transaction mined before the first inscription there ever was? */
+  async #beforeAll(prev) {
+    if (this.net.first <= 1) return false;
+    const height = await this.core.heightOf(prev);
+    return height !== null && height < this.net.first;
+  }
+
+  /** The transaction an inscription completed here is named after, or null. A big one runs over many: it is the first (§8.1). */
   async #bornIn(tx) {
     const scripts = [tx.inputs[0].script];
-    if (readReveal(scripts) === 'whole') return `${shownId(tx.hash)}i0`;
+    if (readReveal(scripts) === 'whole') return tx;
     if (!endsReveal(scripts[0])) return null;
     for (let t = tx, n = 0; n < 5_000; n++) {
       t = await this.core.tx(t.inputs[0].prev);
@@ -443,7 +463,7 @@ export class Book {
       const { script } = t.inputs[0];
       scripts.unshift(script);
       const head = readReveal([script]);
-      if (head) return head === 'part' && readReveal(scripts) === 'whole' ? `${shownId(t.hash)}i0` : null;
+      if (head) return head === 'part' && readReveal(scripts) === 'whole' ? t : null;
       if (!script.length || (script[0] > 8 && (script[0] < 81 || script[0] > 96))) return null; // a plain payment
     }
     return null;
@@ -478,6 +498,7 @@ export class Book {
       fillable: status === 'listed' && a.sure, listed_inscription_id: a.dog, list_inscription_id: a.id, seller, price_koinu: String(a.net),
       currency: 'DOGE', status, block_height: a.entered.height, timestamp: a.entered.time, expiry: null,
       settlement_txid: sold?.txid ?? null, buyer: sold?.buyer ?? null, version: '2', seller_net_koinu: String(a.net),
+      ...(a.dog && !a.oldest && { maybe_older_inscription: true }),
       cancel_kind: status === 'cancelled' ? 'moved' : null, cancel_txid: status === 'cancelled' ? a.ended.txid : null,
       ...(order && {
         order: asOrder({

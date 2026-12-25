@@ -1486,10 +1486,18 @@ Payload, 78 bytes:
 `B ≤ L < B + 65536` with `B = max(0, H_c − 32768)`, where `H_c` is the carrier's block height. When `lock = 0`, `L = 0`.
 A wallet that wants `L ≡ 0 (mod 65536)` uses `L + 1`.
 
+**One coin, everything on it.** An order sells the whole outpoint, so every inscription on it goes to the buyer.
+The order carries one name only. A wallet or venue SHOULD show every other inscription on the outpoint before
+the seller signs and before the buyer pays. An indexer that cannot trace a koinu far enough to know which
+inscription is the oldest SHOULD say so, and not present a newer one as certain.
+
 **Equivalent compact order.** A valid ask *is* the compact order with these fields, and §5–§10 and
 §19 apply to it unchanged:
 
-- `inscription_id`: the inscription at the lowest offset on the outpoint;
+- `inscription_id`: the inscription at the lowest offset on the outpoint. When several sit at that
+  offset (one was inscribed on a koinu that already held another), the **oldest** of them: the one whose
+  inscription was completed first, in chain order. A later inscription never changes what an earlier one
+  is called;
 - `utxo`: the resolved outpoint;
 - `price` = `net × 100000`, and no `fees`;
 - `pay_to`: the dog's address;

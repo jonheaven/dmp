@@ -73,10 +73,10 @@ Known gaps:
 
 - Core writes its newest index entries to disk a bit later. An order for such a coin can show as `lost` until the program
   has found it. `--ask` fills the gap.
-- If several inscriptions sit on one coin, an order means the one at the lowest offset (§20.3). When two sit on the very
-  same koinu, the spec doesn't say which name to use yet. This program uses the newer one; dogex uses the older. It is the
-  same coin, the same price and the same sale, but `compare` will show the names as different.
-- A dog that has moved more than about 400 times is not traced.
+- If two inscriptions sit on the very same koinu, an order names the oldest (§20.3). To be sure of that, the program
+  follows the koinu back to before the first doginal. After 2,000 transactions it stops, names the oldest it found, and
+  marks the row `maybe_older_inscription`. Coin, price and sale are certain either way.
+- A dog that has moved more than about 400 times since it was inscribed is not traced.
 
 ## Is it right?
 
