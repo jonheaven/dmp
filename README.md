@@ -41,6 +41,7 @@ shapes identical, so every indexer sees one order book.
 | --- | --- |
 | **Deciding whether to adopt ÐMP** | **[WHY.md](WHY.md)** |
 | **Building a dApp or bot, no indexer** | **[NO-INDEXER.md](NO-INDEXER.md)**: read orders from any indexer, check them yourself, trade safely from a bot |
+| **Running Dogecoin Core** | **[book/](book/)**: a small program that reads every binary listing and bid out of your own Core, no server needed |
 | **Building an indexer, wallet or venue** | **[IMPLEMENTERS.md](IMPLEMENTERS.md)**, then [compact-orders.md](compact-orders.md) |
 | **Already shipped draft (pre-1.0) lists** | **[MIGRATION-from-draft.md](MIGRATION-from-draft.md)** |
 | **Claiming conformance** | [CONFORMANCE.md](CONFORMANCE.md) and [vectors/](vectors/) |
@@ -145,6 +146,7 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 | [schemas/](schemas/) | JSON Schema validation files |
 | [vectors/](vectors/) | Conformance vectors |
 | [reference/](reference/) | Python spec.md validator and compact-order reconstructor |
+| [book/](book/) | The binary order book from your own Dogecoin Core, and a way to compare two indexes |
 
 ---
 
@@ -174,4 +176,5 @@ EXAMPLES/               JSON operation examples
 schemas/                JSON Schema files
 vectors/                conformance vectors
 reference/              spec.md validator, compact-order reconstructor
+book/                   the order book from your own Dogecoin Core (Node, no dependencies)
 ```

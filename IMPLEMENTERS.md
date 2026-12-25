@@ -49,6 +49,7 @@ flagged, never enforced: [what is guaranteed vs verified](security.md#21-what-is
 | File | Use |
 |---|---|
 | `reference/dmp_binary.py` + `vectors/dmp_binary_vectors.json` | Binary orders (§18, §20): framing, asks, bids, lock decoding, links. No dependencies. `… check <file>` |
+| [`book/`](book/) | A whole binary order book in JavaScript, written from the spec. `node dmp-book.mjs compare <your index>` lists where yours differs. `rules.mjs` has the byte and signature rules on their own. |
 | `reference/dmp_v2_reconstruct.py` | Independent reconstructor, written from the spec. Needs Python 3.10+ and `ecdsa`. |
 | `vectors/dmp_v2_vectors.json` | Orders, PSDT bytes, sighash, invalid cases, cancel `asig`, ordering. `… vectors <file>` |
 | `vectors/dmp_v2_state_vectors.json` | Location, multi-part genesis, fill layouts, reveal authorship, state, `ts`, reorgs. `… state <file>` |

@@ -1,5 +1,15 @@
 # Launch Draft Summary
 
+## The order book from your own Dogecoin Core (2026-12-25)
+
+No rule changes. New program in [book/](book/): it reads every binary listing and bid (§20) out of a Dogecoin Core you
+run, serves the read profile on your own computer, and compares itself with any other index. Written from the spec with
+no code shared with dogex, so a match means something. It has not yet read the whole live chain.
+
+Writing it turned up two mistakes in dogex, not in the spec: changes inside one block were missed, and a sale was
+forgotten if the buyer moved or relisted the dog within six blocks. If you run an index, [testing.md](testing.md) cases
+9 and 10 check for both.
+
 ## Auction terms activate at 6,509,200 (2026-12-22)
 
 Auction terms (§20.8, `0xD2` kind 3) now count from mainnet block **6,509,200**, moved forward from

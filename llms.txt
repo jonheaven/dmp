@@ -17,5 +17,6 @@
 
 - [IMPLEMENTERS.md](https://github.com/jonheaven/dmp/blob/main/IMPLEMENTERS.md): implementer guide
 - [NO-INDEXER.md](https://github.com/jonheaven/dmp/blob/main/NO-INDEXER.md): use ÐMP from a dApp or bot without running an indexer (dogex serves the read profile at https://dogex.command.dog/api/dmp); bots trade from an allowance key, never the owner's seed
+- [book/](https://github.com/jonheaven/dmp/tree/main/book): dmp-book, a dependency-free Node program that reads every binary listing and bid from your own Dogecoin Core, serves the read profile locally, and compares itself with any other index
 - [CONFORMANCE.md](https://github.com/jonheaven/dmp/blob/main/CONFORMANCE.md): conformance checklist
 - First implementation: https://doginals.lol/dmp

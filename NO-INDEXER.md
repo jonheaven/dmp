@@ -146,5 +146,8 @@ private lane for bots.
 
 ## Serve the profile yourself
 
+The quickest way is [book/](book/): one command beside your own Dogecoin Core, and you have the binary listings and bids
+from the chain itself. It doesn't read inscribed orders, auctions or collections.
+
 Running your own indexer? Serve the same paths ([implementation-guide §11.2](implementation-guide.md#112-dapp-read-profile))
 and every dApp and bot written against dogex works with yours by changing one base URL.
