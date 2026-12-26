@@ -1,5 +1,10 @@
 # Launch Draft Summary
 
+## Where ÐMP came from (2026-12-26)
+
+No rule changes. The README now says how the idea started, when each part was published, and what came before it. It also has
+a credit line for projects that build on ÐMP. Using it is optional: the license is still CC0.
+
 ## A cut-off note is not a note (2026-12-26)
 
 No order changes. A push that claims more bytes than the script has left holds no data, so an OP_RETURN with only that is

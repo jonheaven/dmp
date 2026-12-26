@@ -239,6 +239,8 @@ repository:
 - Vectors: `vectors/dmp_binary_vectors.json` (asks, bids, carrier framing and lock decoding, each
   with the expected result).
 - License: CC0 1.0. No permission is needed to implement.
+- Author: Jon Heaven. Credit isn’t required, but it is appreciated. The suggested line, and what ÐMP builds on, are in the
+  README under [Where this came from](README.md#where-this-came-from).
 - First implementation: doginals.lol (marketplace), the Wow wallet, and the dogex indexer. Their source
   is published at the open-source launch. Until then, the reference above is the public
   implementation.

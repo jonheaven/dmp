@@ -35,6 +35,39 @@ Jon Heaven — GitHub [@jonheaven](https://github.com/jonheaven) · X [@jontype]
 If you ship this in a wallet, marketplace or indexer, emit `"p": "dmp"` only and keep the op
 shapes identical, so every indexer sees one order book.
 
+## Where this came from
+
+**The idea is Jon Heaven’s.** Doginals live on a chain nobody owns, but the markets for them were run by companies, each
+with its own private book. When the market split between Doge Labs and Doggy Market, a listing on one wasn’t on the other.
+ÐMP is the answer to that: put the listings on Dogecoin, so there is one book and every market can show it. Jon came to it
+from what was happening on Dogecoin, without knowing what had been done for Bitcoin Ordinals.
+
+| Date (UTC) | |
+| --- | --- |
+| 31 August 2026 | First public version of this spec |
+| 24 October 2026 | First ÐMP 1.0 listing filled on mainnet: 6.9 Ð, block 6,427,853, transaction `11a4847a75fc211ec297be8f5312144515b376266b09e912d5c0c771a24cb44e` |
+| 16 December 2026 | Binary orders: a whole listing or bid in 80 bytes |
+
+**What came before, and what ÐMP builds on:**
+
+- **Ordinals**, by Casey Rodarmor, and **[Doginals](https://github.com/apezord/doginals)**, by apezord. Without them there is nothing to list.
+- **The seller’s signature.** Signing only “this item in, this much paid to me”, so that any buyer can finish the sale, was
+  already how Ordinals and Doginals markets worked. [OpenOrdex](https://github.com/orenyomtov/openordex) published it as open
+  source for Bitcoin in February 2023. ÐMP puts that signature on the chain.
+- **Order books on a chain.** [Counterparty](https://github.com/CounterpartyXCP/counterparty-core) on Bitcoin, and
+  [Dogeparty](https://github.com/DogepartyXDP/Documentation) on Dogecoin, keep orders on the chain for their own tokens. ÐMP’s
+  orders are for inscriptions, and a sale is one ordinary Dogecoin transaction.
+
+If something here started with you and we missed it, [open an issue](https://github.com/jonheaven/dmp/issues) and we will add it.
+
+### If you build on ÐMP
+
+You don’t have to ask, and the license doesn’t require credit. A line in your README or about page is appreciated:
+
+```text
+Order book: ÐMP by Jon Heaven, https://github.com/jonheaven/dmp
+```
+
 ## Start here
 
 | You are… | Read |

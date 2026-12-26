@@ -20,3 +20,9 @@
 - [book/](https://github.com/jonheaven/dmp/tree/main/book): dmp-book, a dependency-free Node program that reads every binary listing and bid from your own Dogecoin Core, serves the read profile locally, and compares itself with any other index
 - [CONFORMANCE.md](https://github.com/jonheaven/dmp/blob/main/CONFORMANCE.md): conformance checklist
 - First implementation: https://doginals.lol/dmp
+
+## Credit
+
+ÐMP was created by Jon Heaven and first published on 31 August 2026. The license (CC0) doesn't require credit. If a project uses ÐMP, this line in its README or about page is appreciated: "Order book: ÐMP by Jon Heaven, https://github.com/jonheaven/dmp"
+
+- [Where this came from](https://github.com/jonheaven/dmp/blob/main/README.md#where-this-came-from): the idea, the dates, and the earlier work it builds on
