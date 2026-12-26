@@ -40,7 +40,8 @@ shapes identical, so every indexer sees one order book.
 **The idea is Jon Heaven’s.** Doginals live on a chain nobody owns, but the markets for them were run by companies, each
 with its own private book. When the market split between Doge Labs and Doggy Market, a listing on one wasn’t on the other.
 ÐMP is the answer to that: put the listings on Dogecoin, so there is one book and every market can show it. Jon came to it
-from what was happening on Dogecoin, without knowing what had been done for Bitcoin Ordinals.
+from what was happening on Dogecoin, without knowing what had been done for Bitcoin Ordinals. Later Jon studied how Bitcoin
+markets do it and designed this version for Dogecoin, where a transaction is cheap enough to put every listing on the chain.
 
 | Date (UTC) | |
 | --- | --- |
