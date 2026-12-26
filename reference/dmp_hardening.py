@@ -257,7 +257,8 @@ def gen():
              outputs_spk_hex=["6a51"], expect=dict(dogetag_payload_hex=[None], dmp_role=["none"])),
     ]
     import dmp_binary
-    out["carrier"] = [dict(c, expect=dict(c["expect"], is_dogetag=True)) for c in dmp_binary.gen()["carrier"]]
+    out["carrier"] = [dict(c, expect=dict(c["expect"], is_dogetag=dogetag_payload(bytes.fromhex(c["spk_hex"])) is not None))
+                      for c in dmp_binary.gen()["carrier"]]
     # directed vectors
     seller_pk, other_pk = pub(1), pub(2)
     parent = dict(version=1, locktime=0, ins=[dict(prev=b"\x00" * 32, vout=0xFFFFFFFF, script=b"\x51", seq=0xFFFFFFFF)],

@@ -1,5 +1,11 @@
 # Launch Draft Summary
 
+## A cut-off note is not a note (2026-12-26)
+
+No order changes. A push that claims more bytes than the script has left holds no data, so an OP_RETURN with only that is
+not a Dogetag (§8.5). The reference code and dogex always read it this way, and so does Dogecoin Core. One test vector
+(`truncated`) said the opposite, because the generator marked every carrier as a Dogetag without checking. Now it checks.
+
 ## Which inscription a binary order names (2026-12-25)
 
 §20.3 said "the inscription at the lowest offset". Two can share one koinu, and it didn't say which is meant. Now it does:

@@ -272,7 +272,7 @@
       "spk_hex": "6a05d211ff",
       "expect": {
         "result": "void",
-        "is_dogetag": true
+        "is_dogetag": false
       }
     },
     {

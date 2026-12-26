@@ -595,7 +595,8 @@ A **Dogetag** is any OP_RETURN output whose data pushes, concatenated, are non-e
 dogex Dogetag archive rule (`dogetag.rs`, every OP_RETURN from genesis): take every data push after
 `OP_RETURN` in order and join them; small-number opcodes (`OP_1`…`OP_16`) add nothing. The only
 OP_RETURN that is not a Dogetag is one whose pushed data is empty (`OP_RETURN` alone, or with only
-`OP_0` or small-number opcodes).
+`OP_0` or small-number opcodes). A push that claims more bytes than the script has left is not a push:
+reading stops there, as it does in Dogecoin Core, and it adds nothing.
 
 - An output is a Dogetag whatever else the transaction does: a plain DOGE send with a note, a ÐMP fill,
   an inscription reveal, a Ðunes or other protocol transaction, any wallet's encoding (one push or
@@ -603,7 +604,7 @@ OP_RETURN that is not a Dogetag is one whose pushed data is empty (`OP_RETURN` a
 - Nothing in ÐMP decides Dogetag status. `op_return_kind` (§8.3), the `dmp2` tag, DogeTag Offers
   ([dogetag-offers.md](dogetag-offers.md)), the strict `0xD2` carrier rules (§18) and any future ÐMP rule
   classify an OP_RETURN for ÐMP only. A `dmp2` tag, a DogeTag Offer, a well-formed `0xD2` carrier and a
-  void `0xD2` candidate are all still Dogetags.
+  void `0xD2` candidate with data in it are all still Dogetags.
 - A fill whose one OP_RETURN is a personal note is a valid fill (`op_return_kind:"other"`, §8.3) and a
   Dogetag. A directed fill (§17) has no OP_RETURN, because every output is pinned.
 
@@ -1382,7 +1383,8 @@ pushes are what a 64-byte signature cannot spare (§20).
 - **Void.** A candidate that does not match the framing byte for byte is void for ÐMP: a non-minimal
   push, `len(data)` below 3 or above 80, a second push or any opcode after the push, a truncated push,
   or a payload whose length is not the fixed length of its kind. A void candidate never makes a
-  transaction invalid. It is still a Dogetag (§8.5).
+  transaction invalid. It is still a Dogetag (§8.5), unless its only push is truncated: then there is no
+  data to read.
 - **Version.** Version 1 is defined. A well-formed candidate with another version is ignored.
   Unknown kinds are ignored.
 - **One per transaction.** Only the first OP_RETURN output of a transaction is read (§8.3).
