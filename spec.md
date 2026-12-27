@@ -5,7 +5,7 @@ Version: ÐMP 1.0, spec revision 1.1 (pre-launch draft; `"v":"1.0"` ops and `"v"
 Status: Pre-launch draft
 Last Updated: 2026-11-20
 Chain: Dogecoin (and compatible Dogecoin-fork chains)
-**Canonical public spec:** [github.com/jonheaven/dmp](https://github.com/jonheaven/dmp)
+**Canonical public spec:** [github.com/jonheaven/ump](https://github.com/jonheaven/ump)
 
 ÐMP is an open Doginals marketplace protocol. Implementations SHOULD treat it as a precise target for
 independent testing until battle-tested on mainnet.
@@ -13,7 +13,7 @@ independent testing until battle-tested on mainnet.
 ### Naming (informative)
 
 - **Display name (user-facing):** **ÐMP** (Doginals Marketplace Protocol).
-- **Path:** `spec/protocols/dmp/` (studio copy). Public canonical: **[jonheaven/dmp](https://github.com/jonheaven/dmp)**.
+- **Path:** `spec/protocols/dmp/` (studio copy). Public canonical: **[jonheaven/ump](https://github.com/jonheaven/ump)**.
 - **On-chain marker:** `p: "dmp"`.
 - **Carrier:** Doginals push-only `ord` envelope (same as community Doginals). The experimental `dog` marker is **not** required for ÐMP (reserved for the GDR / eternal.dog lab).
 - **Stable assets:** Schema filenames and `$id` URLs remain unchanged for compatibility.

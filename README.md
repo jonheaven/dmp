@@ -62,14 +62,14 @@ markets do it and designed this version for Dogecoin, where a transaction is che
   [Dogeparty](https://github.com/DogepartyXDP/Documentation) on Dogecoin, keep orders on the chain for their own tokens. ÐMP’s
   orders are for inscriptions, and a sale is one ordinary Dogecoin transaction.
 
-If something here started with you and we missed it, [open an issue](https://github.com/jonheaven/dmp/issues) and we will add it.
+If something here started with you and we missed it, [open an issue](https://github.com/jonheaven/ump/issues) and we will add it.
 
 ### If you build on ÐMP
 
 You don’t have to ask, and the license doesn’t require credit. A line in your README or about page is appreciated:
 
 ```text
-Order book: ÐMP by Jon Heaven, https://github.com/jonheaven/dmp
+Order book: ÐMP by Jon Heaven, https://github.com/jonheaven/ump
 ```
 
 ## Start here

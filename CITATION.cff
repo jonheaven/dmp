@@ -6,6 +6,6 @@ type: software
 authors:
   - given-names: Jon
     family-names: Heaven
-repository-code: "https://github.com/jonheaven/dmp"
+repository-code: "https://github.com/jonheaven/ump"
 license: CC0-1.0
 date-released: 2026-08-31

@@ -41,7 +41,7 @@ node dmp-book.mjs compare https://dogex.command.dog/api/dmp
 
 It lists every order the two disagree on, and why. **This is the point of the program.** It was written from the spec by
 itself, in another language than dogex, sharing no code. When both read the same chain and get the same book, that says
-something. When they don't, one of them is wrong or the spec is unclear; please [open an issue](https://github.com/jonheaven/dmp/issues).
+something. When they don't, one of them is wrong or the spec is unclear; please [open an issue](https://github.com/jonheaven/ump/issues).
 
 It has paid for itself already: writing it turned up two mistakes in dogex. A dog listed and sold in the same block was
 still shown for sale, and a sale was forgotten if the buyer moved or relisted the dog within six blocks.

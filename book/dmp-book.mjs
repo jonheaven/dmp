@@ -262,7 +262,7 @@ async function compare(book, base) {
   for (const d of r.onlyTheirs) console.log(`ONLY THEIRS  ${d.id}  (${d.why})`);
   for (const d of r.onlyOurs) console.log(`ONLY OURS  ${d.id}  dog ${d.dog}, block ${d.block}`);
   const odd = r.different.length + r.onlyTheirs.length + r.onlyOurs.length;
-  console.log(odd ? `\n${odd} do not match. One of the two programs is wrong, and that is worth finding out: github.com/jonheaven/dmp/issues` : '\nThe two books agree.');
+  console.log(odd ? `\n${odd} do not match. One of the two programs is wrong, and that is worth finding out: github.com/jonheaven/ump/issues` : '\nThe two books agree.');
   return odd;
 }
 
