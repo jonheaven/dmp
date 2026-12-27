@@ -1,6 +1,6 @@
 # UMP: UTXO Marketplace Protocol
 
-**One market for inscriptions, on every chain that works like Bitcoin.** A listing is 80 bytes on the chain itself, signed by the seller. Every market
+**The same open market for inscriptions, on each chain that works like Bitcoin.** A listing is 80 bytes on the chain itself, signed by the seller. Every market
 can show it, anybody can fill it, and nobody can take it down.
 
 UMP is [ÐMP](archive/README.md), Jon Heaven's Doginals Marketplace Protocol, adapted to the whole family: Bitcoin, Litecoin, Dogecoin, Pepecoin, DigiByte,
@@ -14,6 +14,10 @@ Bellscoin, Junkcoin, Luckycoin, Flopcoin, Shibacoin, Wojakcoin, Kotia and ARCADE
 1. The seller signs "this item in, this much paid to me" and puts that signature on the chain.
 2. Every index finds it and checks it. The price is what the seller signed.
 3. A buyer adds their coins and sends it. The item and the money change hands in one transaction, or not at all.
+
+**Each sale stays on one chain.** A Doginal is sold on Dogecoin, for DOGE. A Litecoin inscription is sold on Litecoin, for LTC. UMP is not a bridge: it
+doesn't move items between chains, or take one chain's coin for another chain's item. What is shared is the format, so a market that supports one chain
+can add the others.
 
 To cancel, the seller moves the item. No company, contract, server or token is in the middle.
 

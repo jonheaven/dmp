@@ -1,6 +1,7 @@
 # UMP: UTXO Marketplace Protocol (draft)
 
-One open order book for inscriptions, on every chain that works like Bitcoin. It is Jon Heaven's
+One open order book format for inscriptions, for every chain that works like Bitcoin. Each chain has its own book, and a sale happens on one
+chain, in that chain's coin: UMP is not a bridge or a swap. It is Jon Heaven's
 [ÐMP](archive/README.md), which was for Dogecoin only, adapted to the whole family.
 
 **Status:** draft, 2026-12-26. Nothing here is live yet, and no market or index reads it. It takes
