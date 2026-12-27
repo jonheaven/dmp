@@ -1,5 +1,20 @@
 # Launch Draft Summary
 
+## Draft registry revision 1.4: compact traits (2026-12-26)
+
+Still a draft: not adopted, not implemented. No order, manifest or member rule changes, and every 1.3 test case gives the
+same result.
+
+- **Code chunks** ([collection-traits.md](collection-traits.md) §3.2): labels once, then one character per piece and
+  trait. Ids are not repeated; the new `traits_ids` names the member chunks they are in. A real 10,000-piece collection
+  takes 72 KB and about 0.9 Ð, against 16.9 Ð as rows. The root is the same for both forms.
+- **Piece numbers** (`#`, §3.3) and `piece_name`: 1.3 had no place for the 123 of "Doge #123". `#` could be an ordinary
+  key in 1.3; now it is the number.
+- **`source_sha256`**: which file a table was made from.
+- **`pack` and `unpack`** in `reference/collection_traits.py`: a marketplace's JSON to chunks and back. Run on eight
+  published lists (16,569 pieces), every trait and name came back the same.
+- Traits as value numbers beside each id were in ARCADE's `arcade-collection` first.
+
 ## Where ÐMP came from (2026-12-26)
 
 No rule changes. The README now says how the idea started, when each part was published, and what came before it. It also has

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Reference checker for ÐMP collection traits (collection-traits.md, draft registry revision 1.3).
+"""Reference checker for ÐMP collection traits (collection-traits.md, draft registry revision 1.4).
 
   collection_traits.py check vectors/collection_traits_vectors.json   # recompute and compare
   collection_traits.py gen vectors/collection_traits_vectors.json     # regenerate the vectors
   collection_traits.py root table.json                                # traits_root of a table
-  collection_traits.py chunk table.json out_dir                       # write text chunks for a table
+  collection_traits.py chunk table.json out_dir                       # write row chunks for a table
+  collection_traits.py pack metadata.json out_dir                     # a marketplace's JSON -> id and code chunks
+  collection_traits.py unpack out_dir                                 # the chunks -> JSON again, checked against the root
 
+metadata.json is a list of pieces, or an object holding one under "items", "inscriptions" or "tokens" (§9).
 table.json is {"<inscription id>": {"<key>": "<value>", ...}, ...}.
 
 Written from the spec. Pure functions, standard library only: chain facts (chunk completion
@@ -33,6 +36,14 @@ MAX_KEY_BYTES = 64
 MAX_VALUE_BYTES = 128
 CHUNK_WINDOW = 1_440
 HEADER = "#traits"
+CODES_HEADER = "#codes"
+NUMBER_KEY = "#"          # the piece's number (§3.3)
+MAX_NUMBER = 999_999_999
+DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+DIGIT_OF = {c: n for n, c in enumerate(DIGITS)}
+MAX_LABELS = 4_095
+NUMBER_RE = re.compile(r"0|[1-9][0-9]{0,8}")
+RANGE_RE = re.compile(r"(0|[1-9][0-9]{0,8})-([1-9][0-9]{0,8})")
 
 Table = Dict[str, Dict[str, str]]
 Row = Tuple[str, Dict[str, str]]
@@ -107,12 +118,175 @@ def parse_traits_chunk(body: bytes) -> List[Row]:
                 raise TraitsChunkError("value_length")
             if not text_ok(v):
                 raise TraitsChunkError("forbidden_char")
+            if v and k == NUMBER_KEY and not NUMBER_RE.fullmatch(v):
+                raise TraitsChunkError("bad_number")
             if v:
                 pairs[k] = v
         rows.append((pid, pairs))
     if not rows:
         raise TraitsChunkError("no_rows")
     return rows
+
+
+def parse_ids_chunk(body: bytes) -> List[str]:
+    """A member chunk (collection-registry.md §3), in the order it is written. Same rules as
+    collection_registry.parse_chunk, kept here so this file needs the standard library only."""
+    if len(body) > MAX_CHUNK_BYTES:
+        raise TraitsChunkError("too_big")
+    try:
+        if body[:1] == b"{":
+            obj = json.loads(body.decode("utf-8"))
+            if obj.get("p") != "dmp" or obj.get("op") != "collection-chunk" or obj.get("v", "1.0") != "1.0":
+                raise TraitsChunkError("not_a_member_chunk")
+            ids = obj.get("ids")
+        else:
+            text = body.decode("ascii")
+            ids = (text[:-1] if text.endswith("\n") else text).split("\n")
+    except (UnicodeDecodeError, ValueError) as e:
+        raise e if isinstance(e, TraitsChunkError) else TraitsChunkError("not_a_member_chunk")
+    if not isinstance(ids, list) or not ids or not all(is_canonical_id(i) for i in ids):
+        raise TraitsChunkError("bad_id")
+    if len(set(ids)) != len(ids):
+        raise TraitsChunkError("duplicate_id")
+    return ids
+
+
+def _numbers(fields: List[str]) -> List[str]:
+    """§3.3: numbers and ranges, in row order. The size of a range is checked before it is written out."""
+    out: List[str] = []
+    for f in fields:
+        if NUMBER_RE.fullmatch(f):
+            lo = hi = int(f)
+        else:
+            m = RANGE_RE.fullmatch(f)
+            if not m or int(m[1]) >= int(m[2]):
+                raise TraitsChunkError("bad_number")
+            lo, hi = int(m[1]), int(m[2])
+        if len(out) + hi - lo + 1 > MAX_ROWS:
+            raise TraitsChunkError("too_many_rows")
+        out.extend(str(n) for n in range(lo, hi + 1))
+    return out
+
+
+def parse_codes_chunk(body: bytes) -> Tuple[int, List[Dict[str, str]]]:
+    """§3.2. Returns (position of the first row, the pairs of every row) or raises TraitsChunkError."""
+    if len(body) > MAX_CHUNK_BYTES:
+        raise TraitsChunkError("too_big")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        raise TraitsChunkError("utf8")
+    if "\ufeff" in text:
+        raise TraitsChunkError("forbidden_char")
+    if text.endswith("\n"):
+        text = text[:-1]
+    lines = text.split("\n")
+    if any(line == "" for line in lines):
+        raise TraitsChunkError("empty_line")
+    head = lines[0].split("\t")
+    if len(head) != 2 or head[0] != CODES_HEADER or not NUMBER_RE.fullmatch(head[1]) or int(head[1]) >= MAX_ROWS:
+        raise TraitsChunkError("no_header")
+    at = 1
+    columns: List[Tuple[str, List[str]]] = []
+    if at < len(lines) and lines[at].split("\t")[0] == NUMBER_KEY:
+        columns.append((NUMBER_KEY, _numbers(lines[at].split("\t")[1:])))
+        at += 1
+    if (len(lines) - at) % 2:
+        raise TraitsChunkError("codes_missing")
+    seen = {k for k, _ in columns}
+    for n in range(at, len(lines), 2):
+        key, *labels = lines[n].split("\t")
+        if not 1 <= len(key.encode("utf-8")) <= MAX_KEY_BYTES:
+            raise TraitsChunkError("key_length")
+        if key in seen or key == NUMBER_KEY:
+            raise TraitsChunkError("duplicate_key")
+        seen.add(key)
+        if not 1 <= len(labels) <= MAX_LABELS or len(set(labels)) != len(labels):
+            raise TraitsChunkError("labels")
+        if any(not 1 <= len(v.encode("utf-8")) <= MAX_VALUE_BYTES for v in labels):
+            raise TraitsChunkError("value_length")
+        if not all(text_ok(t) for t in [key] + labels):
+            raise TraitsChunkError("forbidden_char")
+        width = 1 if len(labels) <= 63 else 2
+        codes = lines[n + 1]
+        if len(codes) % width or any(c not in DIGIT_OF for c in codes):
+            raise TraitsChunkError("bad_code")
+        nums = [DIGIT_OF[c] for c in codes]
+        if width == 2:
+            nums = [a * 64 + b for a, b in zip(nums[::2], nums[1::2])]
+        if max(nums) > len(labels):
+            raise TraitsChunkError("bad_code")
+        columns.append((key, ["" if c == 0 else labels[c - 1] for c in nums]))
+    if len(columns) > MAX_KEYS:
+        raise TraitsChunkError("key_count")
+    if not columns or len({len(v) for _, v in columns}) != 1 or not columns[0][1]:
+        raise TraitsChunkError("row_count")
+    return int(head[1]), [{k: v[i] for k, v in columns if v[i]} for i in range(len(columns[0][1]))]
+
+
+def ids_chunks(ids: List[str]) -> List[bytes]:
+    """Member chunks in the order given (collection-registry.md §3, text form)."""
+    per = MAX_CHUNK_BYTES // max(len(i) + 1 for i in ids)
+    out = [("\n".join(ids[n:n + per]) + "\n").encode("ascii") for n in range(0, len(ids), per)]
+    assert [i for c in out for i in parse_ids_chunk(c)] == list(ids)
+    return out
+
+
+def _codes_body(first: int, rows: List[Dict[str, str]], keys: List[str]) -> bytes:
+    lines = [f"{CODES_HEADER}\t{first}"]
+    if rows and all(NUMBER_KEY in r for r in rows):
+        runs: List[List[int]] = []
+        for r in rows:
+            n = int(r[NUMBER_KEY])
+            if runs and runs[-1][1] + 1 == n:
+                runs[-1][1] = n
+            else:
+                runs.append([n, n])
+        lines.append("\t".join([NUMBER_KEY] + [str(a) if a == b else f"{a}-{b}" for a, b in runs]))
+    for k in keys:
+        labels = sorted({r[k] for r in rows if r.get(k)}, key=_b)
+        if not labels:
+            continue
+        code = {v: n + 1 for n, v in enumerate(labels)}
+        if len(labels) > MAX_LABELS:
+            raise ValueError(f"{k}: more than {MAX_LABELS} values in one chunk")
+        nums = [code[r[k]] if r.get(k) else 0 for r in rows]
+        lines += ["\t".join([k] + labels),
+                  "".join(DIGITS[n] if len(labels) <= 63 else DIGITS[n // 64] + DIGITS[n % 64] for n in nums)]
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def codes_chunks(table: Table, order: List[str], keys: Optional[List[str]] = None) -> List[bytes]:
+    """Write a table as code chunks over the ids in `order`, as many rows in each as fit. Every chunk is
+    re-read before it is returned."""
+    rows = [{k: v for k, v in table.get(i, {}).items() if v} for i in order]
+    if any(NUMBER_KEY in r for r in rows) and not all(NUMBER_KEY in r for r in rows):
+        raise ValueError("number every piece or none")
+    if keys is None:
+        keys = list(dict.fromkeys(k for r in rows for k in r))
+    keys = [k for k in keys if k != NUMBER_KEY]
+    out: List[bytes] = []
+    first = 0
+    while first < len(rows):
+        lo, hi = 1, len(rows) - first  # the most rows that fit
+
+        def fits(n: int) -> Optional[bytes]:
+            try:
+                body = _codes_body(first, rows[first:first + n], keys)
+            except ValueError:
+                return None
+            return body if len(body) <= MAX_CHUNK_BYTES else None
+
+        if fits(1) is None:
+            raise ValueError(f"{order[first]}: row does not fit in one chunk")
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            lo, hi = (mid, hi) if fits(mid) is not None else (lo, mid - 1)
+        body = fits(lo)
+        assert body is not None and parse_codes_chunk(body) == (first, rows[first:first + lo])
+        out.append(body)
+        first += lo
+    return out
 
 
 def text_chunks(table: Table, keys: Optional[List[str]] = None,
@@ -166,6 +340,14 @@ def traits_root(table: Table) -> str:
 
 # ── the traits object (§5) ────────────────────────────────────────────────────────────────────
 
+def _utf8_len(s: str) -> int:
+    """Bytes in UTF-8; half a surrogate pair (JSON allows writing one) is no text at all."""
+    try:
+        return len(s.encode("utf-8"))
+    except UnicodeEncodeError:
+        return MAX_CHUNK_BYTES
+
+
 def traits_object_errors(obj: Any) -> List[str]:
     if not isinstance(obj, dict):
         return ["not_object"]
@@ -180,6 +362,19 @@ def traits_object_errors(obj: Any) -> List[str]:
     if not (isinstance(ch, list) and 1 <= len(ch) <= MAX_CHUNKS
             and all(is_canonical_id(x) for x in ch) and len(set(ch)) == len(ch)):
         errs.append("traits_chunks")
+    if "traits_ids" in obj:
+        ids = obj["traits_ids"]
+        if not (isinstance(ids, list) and 1 <= len(ids) <= MAX_CHUNKS
+                and all(is_canonical_id(x) for x in ids) and len(set(ids)) == len(ids)):
+            errs.append("traits_ids")
+    if "piece_name" in obj:
+        n = obj["piece_name"]
+        if not (isinstance(n, str) and "{n}" in n and _utf8_len(n) <= MAX_VALUE_BYTES and text_ok(n)):
+            errs.append("piece_name")
+    if "source_sha256" in obj:
+        h = obj["source_sha256"]
+        if not (isinstance(h, str) and ROOT_RE.fullmatch(h)):
+            errs.append("source_sha256")
     return errs  # other keys are ignored (MUST-005)
 
 # ── resolution (§6) ───────────────────────────────────────────────────────────────────────────
@@ -191,22 +386,36 @@ def resolve_table(obj: Any, H: int, chunks: Dict[str, Dict[str, Any]], at_height
         return {"status": "invalid", "reason": "traits_malformed"}
     deadline = H + CHUNK_WINDOW
     done = []
-    for cid in obj["traits_chunks"]:
+    id_chunks = obj.get("traits_ids", [])
+    wanted = id_chunks + obj["traits_chunks"]
+    for cid in wanted:
         c = chunks.get(cid)
         h = c.get("complete_height") if c else None
         if h is not None and h <= min(at_height, deadline):
             done.append(c)
-    if len(done) < len(obj["traits_chunks"]):
+    if len(done) < len(wanted):
         if at_height > deadline:
             return {"status": "invalid", "reason": "traits_chunk_missing"}
         return {"status": "pending"}
+    bodies = [bytes.fromhex(c["body_hex"]) for c in done]
     parsed: List[List[Row]] = []
-    for c in done:
-        try:
-            parsed.append(parse_traits_chunk(bytes.fromhex(c["body_hex"])))
-        except TraitsChunkError:
-            return {"status": "invalid", "reason": "traits_chunk_invalid"}
+    coded: List[Tuple[int, List[Dict[str, str]]]] = []
+    try:
+        order = [i for b in bodies[:len(id_chunks)] for i in parse_ids_chunk(b)]
+        for b in bodies[len(id_chunks):]:
+            if b.startswith(CODES_HEADER.encode()):
+                coded.append(parse_codes_chunk(b))
+            else:
+                parsed.append(parse_traits_chunk(b))
+    except TraitsChunkError:
+        return {"status": "invalid", "reason": "traits_chunk_invalid"}
+    if len(set(order)) != len(order):
+        return {"status": "invalid", "reason": "traits_duplicate"}
+    if any(first + len(rows) > len(order) for first, rows in coded):
+        return {"status": "invalid", "reason": "traits_position"}
+    parsed += [list(zip(order[first:first + len(rows)], rows)) for first, rows in coded]
     table: Table = {}
+    numbers = set()
     rows = 0
     for chunk_rows in parsed:
         for pid, pairs in chunk_rows:
@@ -214,6 +423,10 @@ def resolve_table(obj: Any, H: int, chunks: Dict[str, Dict[str, Any]], at_height
                 return {"status": "invalid", "reason": "traits_duplicate"}
             table[pid] = pairs
             rows += 1
+            if NUMBER_KEY in pairs:
+                if pairs[NUMBER_KEY] in numbers:
+                    return {"status": "invalid", "reason": "traits_number_duplicate"}
+                numbers.add(pairs[NUMBER_KEY])
     if rows != int(obj["traits_count"]):
         return {"status": "invalid", "reason": "traits_count_mismatch"}
     if traits_root(table) != obj["traits_root"]:
@@ -259,6 +472,146 @@ def piece_traits(piece: str, candidates: List[Dict[str, Any]]) -> Dict[str, Any]
     return {"source": best["manifest"],
             "traits": {k: v for k, v in best["table"][piece].items() if v}}
 
+# ── marketplace JSON in and out (§9) ──────────────────────────────────────────────────────────
+
+ID_FIELDS = ("id", "inscriptionId", "inscription_id", "inscription")
+EDITION_NAME = re.compile(r".*\S\s*#\s*([0-9]{1,9})")
+
+
+def _value_text(v: Any, where: str) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return json.dumps(v)
+    if isinstance(v, str):
+        return v
+    raise ValueError(f"{where}: a trait's value is text, a number, true or false")
+
+
+def table_from_metadata(data: Any) -> Tuple[Table, List[str], List[str], Optional[str]]:
+    """A marketplace's JSON as (table, ids in order, keys in order, piece_name). Nothing is cleaned up or
+    guessed: what cannot be written exactly is an error naming the piece."""
+    if isinstance(data, dict):
+        data = next((data[k] for k in ("items", "inscriptions", "tokens") if isinstance(data.get(k), list)), None)
+    if not isinstance(data, list) or not data:
+        raise ValueError("expected a list of pieces")
+    table: Table = {}
+    keys: List[str] = []
+    names: Dict[str, str] = {}
+    for n, item in enumerate(data):
+        meta = item.get("meta") if isinstance(item.get("meta"), dict) else {}
+        pid = next((item[f] for f in ID_FIELDS if isinstance(item.get(f), str)), None)
+        if not is_canonical_id(pid):
+            raise ValueError(f"piece {n}: no inscription id")
+        if pid in table:
+            raise ValueError(f"{pid}: listed twice")
+        attrs = item.get("attributes", meta.get("attributes", item.get("traits")))
+        if isinstance(attrs, dict):
+            attrs = [{"trait_type": k, "value": v} for k, v in attrs.items()]
+        pairs: Dict[str, str] = {}
+        for a in attrs or []:
+            key = next((a[f] for f in ("trait_type", "key", "name") if isinstance(a.get(f), str)), None)
+            value = _value_text(a.get("value"), pid)
+            if not value:
+                continue
+            if not key or key == NUMBER_KEY or len(_b(key)) > MAX_KEY_BYTES or not text_ok(key):
+                raise ValueError(f"{pid}: trait name {key!r} cannot be written")
+            if len(_b(value)) > MAX_VALUE_BYTES or not text_ok(value):
+                raise ValueError(f"{pid}: the value of {key!r} cannot be written")
+            if key in pairs:
+                raise ValueError(f"{pid}: {key!r} twice; rename one, for example {key + ' 2'!r}")
+            pairs[key] = value
+            if key not in keys:
+                keys.append(key)
+        name = item.get("name", meta.get("name"))
+        number = next((item[f] for f in ("number", "edition") if isinstance(item.get(f), int)
+                       and not isinstance(item[f], bool)), None)
+        if number is None and isinstance(name, str) and EDITION_NAME.fullmatch(name):
+            number = int(EDITION_NAME.fullmatch(name)[1])
+        if number is not None:
+            if not 0 <= number <= MAX_NUMBER:
+                raise ValueError(f"{pid}: number {number} is out of range")
+            pairs[NUMBER_KEY] = str(number)
+        if isinstance(name, str) and name:
+            names[pid] = name
+        table[pid] = pairs
+    numbered = [p[NUMBER_KEY] for p in table.values() if NUMBER_KEY in p]
+    if len(numbered) != len(table) or len(set(numbered)) != len(numbered):
+        for p in table.values():  # not one number each: they are left out, and names are kept whole below
+            p.pop(NUMBER_KEY, None)
+        numbered = []
+    order = sorted(table, key=(lambda i: int(table[i][NUMBER_KEY])) if numbered else _b)
+    template = None
+    if numbered and names:
+        first = next(iter(names))
+        digits = re.search(r"[0-9]+$", names[first])
+        guess = names[first][:digits.start()] + "{n}" if digits else ""
+        if "{n}" in guess and len(names) == len(table) \
+                and all(names[i] == guess.replace("{n}", table[i][NUMBER_KEY]) for i in table) \
+                and not traits_object_errors_name(guess):
+            template = guess
+    if names and template is None:
+        if "Name" in keys:
+            raise ValueError("pieces have names of their own and a trait called 'Name'; rename the trait")
+        for i, name in names.items():
+            if len(_b(name)) > MAX_VALUE_BYTES or not text_ok(name):
+                raise ValueError(f"{i}: its name cannot be written")
+            table[i]["Name"] = name
+        keys.append("Name")
+    return table, order, keys, template
+
+
+def traits_object_errors_name(name: str) -> bool:
+    return not ("{n}" in name and _utf8_len(name) <= MAX_VALUE_BYTES and text_ok(name))
+
+
+def metadata_from_table(table: Table, order: List[str], piece_name: Optional[str] = None) -> List[Dict[str, Any]]:
+    """§9: the plain JSON most marketplaces read. `name` when there is one, `number` when there is one."""
+    out = []
+    for i in order:
+        p = table[i]
+        item: Dict[str, Any] = {"id": i}
+        if NUMBER_KEY in p:
+            item["number"] = int(p[NUMBER_KEY])
+        if p.get("Name"):
+            item["name"] = p["Name"]
+        elif piece_name and NUMBER_KEY in p:
+            item["name"] = piece_name.replace("{n}", p[NUMBER_KEY])
+        item["attributes"] = [{"trait_type": k, "value": v} for k, v in p.items() if v and k not in (NUMBER_KEY, "Name")]
+        out.append(item)
+    return out
+
+
+def pack(raw: bytes) -> Tuple[Dict[str, Any], List[bytes], List[bytes]]:
+    """(the traits object without its chunk ids, id chunks, code chunks) of a marketplace's JSON file."""
+    table, order, keys, template = table_from_metadata(json.loads(raw.decode("utf-8")))
+    ids, codes = ids_chunks(order), codes_chunks(table, order, keys)
+    obj: Dict[str, Any] = {"traits_root": traits_root(table), "traits_count": str(len(order))}
+    if template:
+        obj["piece_name"] = template
+    obj["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    back, border = unpack(obj, ids, codes)
+    assert back == table and border == order, "the chunks do not give the table back"
+    return obj, ids, codes
+
+
+def unpack(obj: Dict[str, Any], ids: List[bytes], codes: List[bytes]) -> Tuple[Table, List[str]]:
+    """The table and its order from chunk bodies, checked as an indexer checks them (§6)."""
+    full = {**obj, "traits_ids": [chunk_id(n) for n in range(len(ids))],
+            "traits_chunks": [chunk_id(len(ids) + n) for n in range(len(codes))]}
+    r = resolve_table(full, 0, {chunk_id(n): {"body_hex": b.hex(), "complete_height": 0}
+                                for n, b in enumerate(ids + codes)}, 0)
+    if r["status"] != "valid":
+        raise ValueError(r.get("reason", r["status"]))
+    order = [i for b in ids for i in parse_ids_chunk(b)]
+    table: Table = {}
+    for b in codes:
+        first, rows = parse_codes_chunk(b)
+        table.update(zip(order[first:], rows))
+    return table, [i for i in order if i in table]
+
 # ── cost (informative, §8) ────────────────────────────────────────────────────────────────────
 
 def estimate_cost(body_sizes: List[int], fee_rate_koinu_per_kb: int = 1_000_000) -> Dict[str, int]:
@@ -303,6 +656,93 @@ def _exact_size_body() -> bytes:
     body = "".join(parts).encode()
     assert len(body) == MAX_CHUNK_BYTES, len(body)
     return body
+
+
+def _codes_result(body: bytes) -> Dict[str, Any]:
+    try:
+        first, rows = parse_codes_chunk(body)
+    except TraitsChunkError as e:
+        return {"ok": False, "reason": str(e)}
+    r: Dict[str, Any] = {"ok": True, "first": first, "rows": len(rows)}
+    return {**r, "pairs": rows} if len(rows) <= 8 else r
+
+
+def _codes_texts() -> List[Tuple[str, Any]]:
+    many = [f"v{n}" for n in range(64)]
+    c = "#codes\t0\n"
+    return [
+        ("basic", c + "Head\tCrown\tWizard\n201\nFur\tBlack\tGold\n120\n"),
+        ("no trailing LF, first row at 500", "#codes\t500\nHead\tCrown\n1"),
+        ("numbers and ranges", c + "#\t7\t1-2\t0\nHead\tCrown\n1010\n"),
+        ("numbers only", c + "#\t1-3\n"),
+        ("a label nobody uses", c + "Head\tCrown\tWizard\n11\n"),
+        ("non-ASCII key and label", c + "\u00c4ther\t\U0001f415 doge\n1\n"),
+        ("63 labels: one character each", c + "K\t" + "\t".join(many[:63]) + "\n_0\n"),
+        ("64 labels: two characters each", c + "K\t" + "\t".join(many) + "\n100001\n"),
+        ("64 labels and an odd number of characters", c + "K\t" + "\t".join(many) + "\n100\n"),
+        ("a code past the last label", c + "Head\tCrown\n2\n"),
+        ("a character that is no code", c + "Head\tCrown\n1 1\n"),
+        ("columns of different lengths", c + "Head\tCrown\n11\nFur\tGold\n1\n"),
+        ("fewer numbers than rows", c + "#\t1-2\nHead\tCrown\n111\n"),
+        ("labels without codes", c + "Head\tCrown\n"),
+        ("a key without labels", c + "Head\n0\n"),
+        ("the same label twice", c + "Head\tCrown\tCrown\n12\n"),
+        ("an empty label", c + "Head\tCrown\t\n1\n"),
+        ("the same key twice", c + "Head\tCrown\n1\nHead\tElf\n1\n"),
+        ("the numbers line after a key", c + "Head\tCrown\n1\n#\t1\n"),
+        ("a range that goes down", c + "#\t3-1\n"),
+        ("a range of one", c + "#\t1-1\n"),
+        ("a number with a leading zero", c + "#\t01\n"),
+        ("a range of a billion", c + "#\t0-999999999\n"),
+        ("header without a position", "#codes\nHead\tCrown\n1\n"),
+        ("position with a leading zero", "#codes\t00\nHead\tCrown\n1\n"),
+        ("position 100,000", "#codes\t100000\nHead\tCrown\n1\n"),
+        ("header only", c),
+        ("CRLF line endings", c.replace("\n", "\r\n") + "Head\tCrown\r\n1\r\n"),
+        ("bidi override in a label", c + "Head\t\u202eCrown\n1\n"),
+        ("label of 129 bytes", c + "Head\t" + "x" * 129 + "\n1\n"),
+        ("invalid UTF-8 byte", (c + "Head\t").encode() + b"\xff\n1\n"),
+        ("body of 32,769 bytes", c + "K\tv\n" + "1" * (32_769 - 14) + "\n"),
+    ]
+
+
+def _import_cases() -> List[Dict[str, Any]]:
+    i = [fake_id(n) for n in range(3)]
+    at = lambda **kw: [{"trait_type": k, "value": v} for k, v in kw.items()]  # noqa: E731
+    cases = [
+        {"name": "names that follow the number", "metadata": [
+            {"id": i[0], "name": "Doge #2", "attributes": at(Head="Wizard", Level=5)},
+            {"id": i[1], "name": "Doge #1", "attributes": at(Head="Crown")}]},
+        {"name": "the older shape: inscriptionId and meta", "metadata": [
+            {"inscriptionId": i[0], "meta": {"name": "Doge #7", "attributes": at(Fur="Gold")}}]},
+        {"name": "a name of its own keeps every name whole", "metadata": [
+            {"id": i[0], "number": 1, "name": "Doge #1", "attributes": at(Head="Crown")},
+            {"id": i[1], "number": 2, "name": "The King", "attributes": []}]},
+        {"name": "two pieces with one number: numbers are left out", "metadata": [
+            {"id": i[0], "number": 1, "attributes": at(Head="Crown")},
+            {"id": i[1], "number": 1, "attributes": at(Head="Elf")}]},
+        {"name": "true, null and empty values", "metadata": [
+            {"id": i[0], "attributes": at(Shiny=True, Hat=None, Fur="")}]},
+        {"name": "refused: the same trait twice", "metadata": [
+            {"id": i[0], "attributes": at(Hat="A") + at(Hat="B")}]},
+        {"name": "refused: a line break in a value", "metadata": [{"id": i[0], "attributes": at(Hat="A\nB")}]},
+        {"name": "refused: no inscription id", "metadata": [{"name": "Doge #1", "attributes": []}]},
+        {"name": "refused: a piece listed twice", "metadata": [{"id": i[0]}, {"id": i[0]}]},
+    ]
+    for c in cases:
+        c["expect"] = _import_result(c["metadata"])
+    return cases
+
+
+def _import_result(metadata: Any) -> Dict[str, Any]:
+    try:
+        obj, ids, codes = pack(json.dumps(metadata).encode("utf-8"))
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    table, order = unpack(obj, ids, codes)
+    return {"ok": True, "traits_root": obj["traits_root"], "piece_name": obj.get("piece_name"),
+            "code_chunks_hex": [c.hex() for c in codes],
+            "metadata": metadata_from_table(table, order, obj.get("piece_name"))}
 
 
 def gen() -> Dict[str, Any]:
@@ -376,6 +816,11 @@ def gen() -> Dict[str, Any]:
         raw = body if isinstance(body, bytes) else body.encode("utf-8")
         chunk_cases.append({"name": name, "body_hex": raw.hex(), "expect": _parse_result(raw)})
 
+    codes_cases = []
+    for name, body in _codes_texts():
+        raw = body if isinstance(body, bytes) else body.encode("utf-8")
+        codes_cases.append({"name": name, "body_hex": raw.hex(), "expect": _codes_result(raw)})
+
     # traits object ---------------------------------------------------------------------------
     good_obj = {"traits_root": "0" * 64, "traits_count": "3", "traits_chunks": [chunk_id(1), chunk_id(2)]}
     object_cases = [
@@ -391,6 +836,13 @@ def gen() -> Dict[str, Any]:
         {"name": "257 chunks", "traits": {**good_obj, "traits_chunks": [chunk_id(n) for n in range(257)]}},
         {"name": "non-canonical chunk id", "traits": {**good_obj, "traits_chunks": [chunk_id(1) + "\n"]}},
         {"name": "null", "traits": None},
+        {"name": "with ids, a name and a source",
+         "traits": {**good_obj, "traits_ids": [chunk_id(8)], "piece_name": "Doge #{n}", "source_sha256": "0" * 64}},
+        {"name": "traits_ids empty", "traits": {**good_obj, "traits_ids": []}},
+        {"name": "traits_ids null", "traits": {**good_obj, "traits_ids": None}},
+        {"name": "piece_name without {n}", "traits": {**good_obj, "piece_name": "Doge"}},
+        {"name": "piece_name with a bidi override", "traits": {**good_obj, "piece_name": "\u202e{n}"}},
+        {"name": "source_sha256 too short", "traits": {**good_obj, "source_sha256": "00"}},
     ]
     for oc in object_cases:
         oc["expect_errors"] = traits_object_errors(oc["traits"])
@@ -448,6 +900,48 @@ def gen() -> Dict[str, Any]:
          "at_height": H + 10},
         {"name": "malformed object is invalid at once", "traits": {**obj, "traits_count": "five"},
          "chunks": {}, "at_height": H},
+    ]
+    order5 = [p[4], p[2], p[0], p[1], p[3]]  # any order: positions follow it
+    ids_a, ids_b = ids_chunks(order5[:2])[0], ids_chunks(order5[2:])[0]
+    code_all = codes_chunks(table, order5)[0]
+    code_a, code_b = _codes_body(0, [table[i] for i in order5[:2]], ["Head", "Fur", "Eyes"]), \
+        _codes_body(2, [table[i] for i in order5[2:]], ["Eyes", "Head", "Fur"])
+    A, B, C1, C2 = chunk_id(10), chunk_id(11), chunk_id(12), chunk_id(13)
+    cobj = {**obj, "traits_ids": [A, B], "traits_chunks": [C1]}
+    cch = {A: ch(ids_a, H + 1), B: ch(ids_b, H + 1), C1: ch(code_all, H + 1)}
+    numbered = {i: {**table[i], NUMBER_KEY: str(n + 1)} for n, i in enumerate(order5)}
+    num_ok = codes_chunks(numbered, order5)[0]
+    num_dup = num_ok.replace(b"#\t1-5\n", b"#\t1-4\t4\n")
+    res_cases += [
+        {"name": "codes: the same table gives the same root as rows", "traits": cobj, "chunks": cch, "at_height": H + 1},
+        {"name": "codes: two chunks, in any order, with other keys first",
+         "traits": {**cobj, "traits_chunks": [C2, C1]},
+         "chunks": {**cch, C1: ch(code_a, H + 1), C2: ch(code_b, H + 1)}, "at_height": H + 1},
+        {"name": "codes and rows in one table", "traits": {**cobj, "traits_chunks": [C1, C2]},
+         "chunks": {**cch, C1: ch(code_a, H + 1),
+                    C2: ch(text_chunks({i: table[i] for i in order5[2:]})[0], H + 1)}, "at_height": H + 1},
+        {"name": "codes: traits_ids in another order is another table", "traits": {**cobj, "traits_ids": [B, A]},
+         "chunks": cch, "at_height": H + 1},
+        {"name": "codes: an id chunk is still missing", "traits": cobj, "chunks": {**cch, B: ch(ids_b, None)},
+         "at_height": H + 1},
+        {"name": "codes: an id chunk is missing after the window", "traits": cobj,
+         "chunks": {**cch, B: ch(ids_b, None)}, "at_height": H + 1441},
+        {"name": "codes without traits_ids", "traits": {**obj, "traits_chunks": [C1]}, "chunks": cch, "at_height": H + 1},
+        {"name": "codes: a row past the last id", "traits": {**cobj, "traits_ids": [A]}, "chunks": cch, "at_height": H + 1},
+        {"name": "codes: two chunks cover the same row", "traits": {**cobj, "traits_chunks": [C1, C2]},
+         "chunks": {**cch, C2: ch(code_b, H + 1)}, "at_height": H + 1},
+        {"name": "codes: the same id in two id chunks", "traits": cobj,
+         "chunks": {**cch, B: ch(ids_chunks([p[4], p[0], p[1]])[0], H + 1)}, "at_height": H + 1},
+        {"name": "codes: ids with no row are allowed", "traits": {**cobj, "traits_ids": [A, B, chunk_id(14)]},
+         "chunks": {**cch, chunk_id(14): ch(ids_chunks([p[6], p[7]])[0], H + 1)}, "at_height": H + 1},
+        {"name": "codes: a trait chunk in traits_ids", "traits": {**cobj, "traits_ids": [A, C1]}, "chunks": cch,
+         "at_height": H + 1},
+        {"name": "numbers are part of the root", "traits": {**cobj, "traits_root": traits_root(numbered)},
+         "chunks": {**cch, C1: ch(num_ok, H + 1)}, "at_height": H + 1},
+        {"name": "numbers the root does not know", "traits": cobj, "chunks": {**cch, C1: ch(num_ok, H + 1)},
+         "at_height": H + 1},
+        {"name": "two pieces with one number", "traits": {**cobj, "traits_root": traits_root(numbered)},
+         "chunks": {**cch, C1: ch(num_dup, H + 1)}, "at_height": H + 1},
     ]
     for rc in res_cases:
         rc["H"] = H
@@ -519,7 +1013,7 @@ def gen() -> Dict[str, Any]:
             "fee_rate_koinu_per_kb": 1_000_000, "expect": estimate_cost(sizes)}
 
     return {
-        "spec": "collection-traits.md (draft registry revision 1.3)",
+        "spec": "collection-traits.md (draft registry revision 1.4)",
         "note": "Chunk-parse reasons are informative; consensus needs only ok / not ok.",
         "constants": {"max_chunk_bytes": MAX_CHUNK_BYTES, "max_chunks": MAX_CHUNKS, "max_rows": MAX_ROWS,
                       "max_keys": MAX_KEYS, "max_key_bytes": MAX_KEY_BYTES,
@@ -527,10 +1021,12 @@ def gen() -> Dict[str, Any]:
                       "activation_height": None},
         "root": root_cases,
         "chunk_parse": chunk_cases,
+        "codes_parse": codes_cases,
         "object": object_cases,
         "resolution": res_cases,
         "state": state_cases,
         "display": display_cases,
+        "import": _import_cases(),
         "cost": cost,
     }
 
@@ -550,6 +1046,10 @@ def check(path: str) -> int:
         eq(rc["name"], traits_root(rc["table"]), rc["traits_root"])
     for cc in v["chunk_parse"]:
         eq(cc["name"], _parse_result(bytes.fromhex(cc["body_hex"])), cc["expect"])
+    for cc in v["codes_parse"]:
+        eq(cc["name"], _codes_result(bytes.fromhex(cc["body_hex"])), cc["expect"])
+    for ic in v["import"]:
+        eq(ic["name"], _import_result(ic["metadata"]), ic["expect"])
     for oc in v["object"]:
         eq(oc["name"], traits_object_errors(oc["traits"]), oc["expect_errors"])
     for rc in v["resolution"]:
@@ -560,7 +1060,7 @@ def check(path: str) -> int:
         eq(dc["name"], piece_traits(dc["piece"], dc["candidates"]), dc["expect"])
     c = v["cost"]
     eq("cost", estimate_cost(c["chunk_body_bytes"], c["fee_rate_koinu_per_kb"]), c["expect"])
-    total = sum(len(v[k]) for k in ("root", "chunk_parse", "object", "resolution", "state", "display")) + 1
+    total = sum(len(v[k]) for k in ("root", "chunk_parse", "codes_parse", "object", "resolution", "state", "display", "import")) + 1
     print(f"{total - fails}/{total} vectors ok" if not fails else f"{fails} failures")
     return 1 if fails else 0
 
@@ -586,6 +1086,31 @@ def main(argv: List[str]) -> int:
         rows = sum(len(parse_traits_chunk(c)) for c in chunks)
         print(json.dumps({"traits_root": traits_root(table), "traits_count": str(rows),
                           "chunks": len(chunks)}))
+        return 0
+    if len(argv) >= 4 and argv[1] == "pack":
+        with open(argv[2], "rb") as f:
+            obj, ids, codes = pack(f.read())
+        os.makedirs(argv[3])  # a new folder, so nothing old is mixed in
+        for what, bodies in (("ids", ids), ("codes", codes)):
+            for n, body in enumerate(bodies):
+                with open(os.path.join(argv[3], f"{what}-{n:03d}.txt"), "wb") as f:
+                    f.write(body)
+        with open(os.path.join(argv[3], "traits.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(obj, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+        cost = estimate_cost([len(b) for b in ids + codes])
+        print(json.dumps({**obj, "id_chunks": len(ids), "code_chunks": len(codes),
+                          "transactions": cost["transactions"], "doge": cost["koinu"] / 1e8}, ensure_ascii=False))
+        return 0
+    if len(argv) >= 3 and argv[1] == "unpack":
+        def bodies(what: str) -> List[bytes]:
+            names = sorted(f for f in os.listdir(argv[2]) if re.fullmatch(what + r"-[0-9]{3}\.txt", f))
+            return [open(os.path.join(argv[2], f), "rb").read() for f in names]
+        with open(os.path.join(argv[2], "traits.json"), encoding="utf-8") as f:
+            obj = json.load(f)
+        table, order = unpack(obj, bodies("ids"), bodies("codes"))
+        json.dump(metadata_from_table(table, order, obj.get("piece_name")), sys.stdout, indent=1, ensure_ascii=True)
+        print()
         return 0
     print(__doc__)
     return 2
