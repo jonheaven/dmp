@@ -18,6 +18,8 @@ addresses.
 | An index | §3 to §9, then INDEX-API.md §5. `reference/ump_index.py` is a small working one |
 | A wallet | §3 to §7 |
 
+Why each rule is the way it is: [WHY.md](WHY.md).
+
 ## 1. What it promises
 
 | | |

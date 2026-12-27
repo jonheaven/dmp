@@ -24,7 +24,7 @@ the creator's address with one small transaction.
 | **Origin address** | `creator_address` of the manifest |
 | **Signer** | The address that must approve the next update: the origin address until a handover (§8.3) |
 
-Addresses are compared by their output scripts.
+Addresses are compared by their output scripts, never as text: a SegWit or Taproot address in capitals is the same address.
 
 ## 2. Limits
 
@@ -139,7 +139,7 @@ A pending manifest that becomes valid takes the place it was accepted at.
   "supersedes": "<manifest id, or the last accepted update>", "patch": { "royalty_bps": "300" } }
 ```
 
-It is judged once, when the last approval it needs arrives, and accepted if the signer approved it and `supersedes` is the last accepted one. It then
+`chain` is the manifest's. It is judged once, when the last approval it needs arrives, and accepted if the signer approved it and `supersedes` is the last accepted one. It then
 is the last one, even if a new list it carries fails later. `patch` may change `name`, `description`, `image`, `links`, `royalty_address`,
 `royalty_bps`, `criteria`, `traits` and `retired`. One with `slug`, `chain`, `parent_inscription_id` or `creator_address` is rejected whole.
 

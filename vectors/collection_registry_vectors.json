@@ -275,7 +275,8 @@
     "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
    ],
    "expect_errors": [
-    "wrong_chain"
+    "wrong_chain",
+    "bad_creator"
    ]
   },
   {
@@ -342,6 +343,103 @@
    ],
    "expect_errors": [
     "bad_royalty"
+   ]
+  },
+  {
+   "name": "an address in capitals is the same address",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "btc",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "BC1PKADV4TFENKY2SRZ5YR60EK6TY2PZ42K0NLXDDKHHC9YKL9HARP9QU6Y07X",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "btc",
+   "approved_by": [
+    "bc1pkadv4tfenky2srz5yr60ek6ty2pz42k0nlxddkhhc9ykl9harp9qu6y07x"
+   ],
+   "expect_errors": []
+  },
+  {
+   "name": "a creator address of another chain",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "bc1pkadv4tfenky2srz5yr60ek6ty2pz42k0nlxddkhhc9ykl9harp9qu6y07x",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "bc1pkadv4tfenky2srz5yr60ek6ty2pz42k0nlxddkhhc9ykl9harp9qu6y07x"
+   ],
+   "expect_errors": [
+    "bad_creator"
+   ]
+  },
+  {
+   "name": "a creator address that can't send an approval",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "9rXaYLQ5g64RP1gsjqT927VFqnb37FVVVF",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": [
+    "bad_creator"
    ]
   },
   {
@@ -560,6 +658,7 @@
   {
    "name": "parent holder",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "parent": {
@@ -576,6 +675,7 @@
   {
    "name": "parent inscriber, parent sold",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "parent": {
@@ -592,6 +692,7 @@
   {
    "name": "parent created in block H does not count",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "parent": {
@@ -608,6 +709,7 @@
   {
    "name": "member majority 6 of 10",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "members": [
@@ -671,6 +773,7 @@
   {
    "name": "exactly half is not a majority",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "members": [
@@ -734,6 +837,7 @@
   {
    "name": "first member only (collector)",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "members": [
@@ -797,6 +901,7 @@
   {
    "name": "members inscribed in block H do not count",
    "facts": {
+    "chain": "doge",
     "origin": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "H": 5200000,
     "members": [
@@ -860,6 +965,7 @@
   {
    "name": "community signer",
    "facts": {
+    "chain": "doge",
     "origin": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq",
     "H": 5200000,
     "members": [
@@ -1119,6 +1225,7 @@
   {
    "name": "metadata patch",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1146,6 +1253,7 @@
   {
    "name": "not approved",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1170,6 +1278,7 @@
   {
    "name": "approved by somebody else",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1196,6 +1305,7 @@
   {
    "name": "stale supersedes",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1222,6 +1332,7 @@
   {
    "name": "slug is immutable",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1248,6 +1359,7 @@
   {
    "name": "handover approved by both",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1277,6 +1389,7 @@
   {
    "name": "handover the new address never approved",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1304,6 +1417,7 @@
   {
    "name": "handover only the new address approved",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1329,8 +1443,66 @@
    }
   },
   {
+   "name": "handover to an address in capitals",
+   "state": {
+    "chain": "btc",
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "BC1QWFK5FDA0SG5Z2LQRPWH7WEXNCKPE6HQZL6TMKA",
+    "retired": false
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "btc",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {},
+    "handover": {
+     "to": "BC1PKADV4TFENKY2SRZ5YR60EK6TY2PZ42K0NLXDDKHHC9YKL9HARP9QU6Y07X"
+    }
+   },
+   "approved_by": [
+    "bc1qwfk5fda0sg5z2lqrpwh7wexnckpe6hqzl6tmka",
+    "bc1pkadv4tfenky2srz5yr60ek6ty2pz42k0nlxddkhhc9ykl9harp9qu6y07x"
+   ],
+   "expect": {
+    "accepted": true,
+    "signer": "BC1PKADV4TFENKY2SRZ5YR60EK6TY2PZ42K0NLXDDKHHC9YKL9HARP9QU6Y07X",
+    "retired": false
+   }
+  },
+  {
+   "name": "an update for another chain",
+   "state": {
+    "chain": "doge",
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "retired": false
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "btc",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {
+     "description": "Now with docs"
+    }
+   },
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect": {
+    "accepted": false,
+    "reason": "wrong_chain"
+   }
+  },
+  {
    "name": "retire",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1358,6 +1530,7 @@
   {
    "name": "after retiring",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
@@ -1384,6 +1557,7 @@
   {
    "name": "old signer after handover",
    "state": {
+    "chain": "doge",
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "signer": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq",

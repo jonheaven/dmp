@@ -5,6 +5,7 @@
 ## Specification
 
 - [UMP.md](https://github.com/jonheaven/ump/blob/main/UMP.md): the orders, sales, exclusive listings, fees and unpaid fees
+- [WHY.md](https://github.com/jonheaven/ump/blob/main/WHY.md): the reason for every big decision, its alternatives and its cost; FAQ
 - [INDEX-API.md](https://github.com/jonheaven/ump/blob/main/INDEX-API.md): the calls an index answers, for markets, wallets and bots
 - [collection-registry.md](https://github.com/jonheaven/ump/blob/main/collection-registry.md): collections, creators and royalties on chain
 - [collection-traits.md](https://github.com/jonheaven/ump/blob/main/collection-traits.md): traits, numbers and names on chain

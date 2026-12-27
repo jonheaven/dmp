@@ -18,6 +18,9 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ump
+
 CANONICAL_ID = re.compile(r"^[0-9a-f]{64}i(0|[1-9][0-9]*)$")
 ROOT_RE = re.compile(r"^[0-9a-f]{64}$")
 COUNT_RE = re.compile(r"^[1-9][0-9]*$")
@@ -103,6 +106,25 @@ def text_chunks(ids: List[str], max_bytes: int = MAX_CHUNK_BYTES) -> List[bytes]
 
 # ── manifests ─────────────────────────────────────────────────────────────────────────────────
 
+def script(chain: str, address: Any) -> Optional[bytes]:
+    """The output script of an address. One address can be written in two ways (bech32 in capitals), so scripts are
+    what is compared. None when it is no address of this chain."""
+    try:
+        return ump.script_from_address(chain, address)
+    except (ValueError, AttributeError, TypeError, IndexError):
+        return None
+
+
+def approved(chain: str, address: Any, approved_by: List[str]) -> bool:
+    want = script(chain, address)
+    return want is not None and want in [script(chain, a) for a in approved_by]
+
+
+def can_approve(chain: str, address: Any) -> bool:
+    s = script(chain, address)
+    return s is not None and ump.kind_of(s)[0] in ump.CHAINS[chain]["spends"]
+
+
 def manifest_errors(m: Dict[str, Any], chain: str, approved_by: List[str]) -> List[str]:
     """§4 for a manifest inscribed on `chain`. approved_by: the addresses that approved it (§5)."""
     errs: List[str] = []
@@ -126,9 +148,9 @@ def manifest_errors(m: Dict[str, Any], chain: str, approved_by: List[str]) -> Li
         errs.append("bad_members_chunks")
     if "royalty_bps" in m and not (isinstance(m["royalty_bps"], str) and ROYALTY_RE.match(m["royalty_bps"])):
         errs.append("bad_royalty")
-    if not isinstance(m.get("creator_address"), str):
-        errs.append("no_creator")
-    elif m["creator_address"] not in approved_by:
+    if not can_approve(chain, m.get("creator_address")):
+        errs.append("bad_creator")
+    elif not approved(chain, m["creator_address"], approved_by):
         errs.append("not_approved")
     return errs
 
@@ -168,18 +190,19 @@ def resolve(m: Dict[str, Any], H: int, chunks: Dict[str, Dict[str, Any]], at_hei
 # ── tiers ─────────────────────────────────────────────────────────────────────────────────────
 
 def tier(facts: Dict[str, Any]) -> Dict[str, Any]:
-    """§5. facts: origin, H, parent?: {exists_before_H, holder_at_H_minus_1, inscriber},
+    """§6. facts: chain, origin, H, parent?: {exists_before_H, holder_at_H_minus_1, inscriber},
     members?: [{id, inscriber, complete_height}] (None = member set unknown)."""
-    S = facts["origin"]
+    ch = facts["chain"]
+    S = script(ch, facts["origin"])
     H = facts["H"]
     p = facts.get("parent")
-    if p and p.get("exists_before_H") and p.get("holder_at_H_minus_1") == S:
+    if p and p.get("exists_before_H") and script(ch, p.get("holder_at_H_minus_1")) == S:
         return {"tier": "verified", "verified_by": "parent_holder"}
-    if p and p.get("exists_before_H") and p.get("inscriber") == S:
+    if p and p.get("exists_before_H") and script(ch, p.get("inscriber")) == S:
         return {"tier": "verified", "verified_by": "parent_inscriber"}
     members = facts.get("members")
     if members:
-        k = sum(1 for x in members if x.get("inscriber") == S and x.get("complete_height", H) < H)
+        k = sum(1 for x in members if script(ch, x.get("inscriber")) == S and x.get("complete_height", H) < H)
         if 2 * k > len(members):
             return {"tier": "verified", "verified_by": "member_inscriber"}
     return {"tier": "community", "verified_by": None}
@@ -205,9 +228,11 @@ def conflicts(manifests: List[Dict[str, Any]]) -> Dict[str, Any]:
 # ── updates ───────────────────────────────────────────────────────────────────────────────────
 
 def check_update(state: Dict[str, Any], u: Dict[str, Any], approved_by: List[str]) -> Dict[str, Any]:
-    """§8. state: {root_id, head, signer, retired} when the last approval it needs arrives. Accept or not, and the new signer."""
+    """§8. state: {chain, root_id, head, signer, retired} when the last approval it needs arrives. Accept or not, and the new signer."""
     if u.get("p") != "ump" or u.get("op") != "collection-update":
         return {"accepted": False, "reason": "not_an_update"}
+    if u.get("chain") != state["chain"]:
+        return {"accepted": False, "reason": "wrong_chain"}
     if state.get("retired"):
         return {"accepted": False, "reason": "retired"}
     if u.get("collection_id") != state["root_id"]:
@@ -223,14 +248,14 @@ def check_update(state: Dict[str, Any], u: Dict[str, Any], approved_by: List[str
         return {"accepted": False, "reason": "bad_royalty"}
     if "retired" in patch and patch["retired"] is not True:
         return {"accepted": False, "reason": "bad_retired"}
-    if state["signer"] not in approved_by:
+    if not approved(state["chain"], state["signer"], approved_by):
         return {"accepted": False, "reason": "not_approved"}
     signer = state["signer"]
     h = u.get("handover")
     if h is not None:
-        if not isinstance(h, dict) or not isinstance(h.get("to"), str):
+        if not isinstance(h, dict) or not can_approve(state["chain"], h.get("to")):
             return {"accepted": False, "reason": "bad_handover"}
-        if h["to"] not in approved_by:
+        if not approved(state["chain"], h["to"], approved_by):
             return {"accepted": False, "reason": "handover_not_approved"}
         signer = h["to"]
     return {"accepted": True, "signer": signer, "retired": patch.get("retired") is True}
@@ -256,6 +281,7 @@ def fake_id(n: int, idx: int = 0) -> str:
 
 def gen() -> Dict[str, Any]:
     A, B, C = ("DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et", "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq", "DB7NZUwffx4NMgCDnmAgVeh8fKBrWwg6f4")
+    T, W = (ump.address("btc", ump.key_script(k, 14)) for k in ("p2tr", "p2wpkh"))  # a public test key
     ids_small = [
         "b" * 64 + "i9",
         "b" * 64 + "i10",
@@ -342,11 +368,15 @@ def gen() -> Dict[str, Any]:
         ("inscribed on another chain than it names", manifest, "btc", [A]),
         ("ÐMP's tag", dict(manifest, p="dmp"), "doge", [A]),
         ("royalty over 25%", dict(manifest, royalty_bps="2501"), "doge", [A]),
+        ("an address in capitals is the same address", dict(manifest, chain="btc", creator_address=T.upper()), "btc", [T]),
+        ("a creator address of another chain", dict(manifest, creator_address=T), "doge", [T]),
+        ("a creator address that can't send an approval", dict(manifest, creator_address=ump.address("doge", ump.p2sh(b"\1" * 20))), "doge", [A]),
         ("no list", {k: v for k, v in manifest.items() if k != "criteria"}, "doge", [A]),
     ]]
 
     tier_cases = []
     def tc(name, facts):
+        facts = dict(chain="doge", **facts)
         tier_cases.append({"name": name, "facts": facts, "expect": tier(facts)})
     mem = lambda who, n_creator, n_other, h=H - 10: (
         [{"id": fake_id(i), "inscriber": who, "complete_height": h} for i in range(n_creator)]
@@ -383,7 +413,7 @@ def gen() -> Dict[str, Any]:
     upd = {"p": "ump", "op": "collection-update", "chain": "doge", "collection_id": root_id, "supersedes": root_id,
            "patch": {"description": "Now with docs"}}
     hand = dict(upd, patch={}, handover={"to": B})
-    state = {"root_id": root_id, "head": root_id, "signer": A, "retired": False}
+    state = {"chain": "doge", "root_id": root_id, "head": root_id, "signer": A, "retired": False}
     update_cases = [dict(name=n, state=st, update=u, approved_by=by, expect=check_update(st, u, by)) for n, u, st, by in [
         ("metadata patch", upd, state, [A]),
         ("not approved", upd, state, []),
@@ -393,6 +423,9 @@ def gen() -> Dict[str, Any]:
         ("handover approved by both", hand, state, [A, B]),
         ("handover the new address never approved", hand, state, [A]),
         ("handover only the new address approved", hand, state, [B]),
+        ("handover to an address in capitals", dict(upd, chain="btc", patch={}, handover={"to": T.upper()}),
+         dict(state, chain="btc", signer=W.upper()), [W, T]),
+        ("an update for another chain", dict(upd, chain="btc"), state, [A]),
         ("retire", dict(upd, patch={"retired": True}), state, [A]),
         ("after retiring", upd, dict(state, retired=True), [A]),
         ("old signer after handover", upd, dict(state, signer=B), [A]),

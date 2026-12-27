@@ -31,6 +31,7 @@ To cancel, the seller moves the item. No company, contract, server or token is i
 
 | You are building | Read |
 | --- | --- |
+| **Nothing yet, and you have questions** | [WHY.md](WHY.md): why it works this way, and what each choice costs |
 | **A market or a bot** | [INDEX-API.md](INDEX-API.md): one call per page, and what to check before a buyer signs |
 | **An index** | [UMP.md](UMP.md), then [INDEX-API.md §5](INDEX-API.md#5-running-one) |
 | **A wallet** | [UMP.md](UMP.md) §3 to §7 |
