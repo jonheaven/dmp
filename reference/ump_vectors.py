@@ -302,7 +302,7 @@ def bundle_case():
 def split_cases():
     """Two items on one coin, and the seller keeps one: only what leaves the seller is sold and owes."""
     out = []
-    for kept in ("junki0", "cat1i0"):
+    for kept in ("junki0", "cat1i0", None):
         w, s, b = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER)
         coin_, note, money = w.mint(10**8, s), w.mint(10**7, s), w.mint(2 * 10**9, b)
         w.block(coin_, note, money, items=[dict(id="junki0", txid=txid(coin_), vout=0, offset=0), dict(id="cat1i0", txid=txid(coin_), vout=0, offset=5 * 10**7)])
@@ -314,7 +314,7 @@ def split_cases():
         finish("doge", t, [m, c], c, a, None)
         w.block(t)
         e = [e for e in w.ix.answer("/sales")[1]["events"]]
-        out.append(dict(kept=kept, sold=[x["item"] for x in e], unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
+        out.append(dict(kept=kept, sold=[x["items"] for x in e], found=len(w.ix.answer("/sales?item=cat1i0")[1]["events"]), unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
     return out
 
 

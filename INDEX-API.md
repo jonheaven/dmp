@@ -92,6 +92,7 @@ only what it names.
 ## 4. Staying in step
 
 Events are `ask`, `cancel`, `sale`, `bid`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, `approve`, in chain order, with a cursor `height:n`.
+`items` lists everything the event is about: a sale of a coin with several items is one event, with one price, and is found by each of them.
 
 **When blocks are undone**, events after that point are replaced. Keep the hash of the last block you handled. If `GET /block/{height}` gives another
 one, step back until they agree, drop what you had after it, and go on from `after={height}:999999`.

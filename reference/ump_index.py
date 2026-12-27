@@ -69,6 +69,7 @@ class Index:
     def _event(self, kind, item, **more):
         h = self.height
         n = self.events[-1]["n"] + 1 if self.events and self.events[-1]["height"] == h else 0
+        more.setdefault("items", [item])
         self.events.append(dict(height=h, n=n, event=kind, item=item, collection=self.collection(item), **more))
 
     def _put(self, item, coin, offset):
@@ -134,7 +135,7 @@ class Index:
         if not sales and not pay: return
         done, after = U.settle(t, sales, pay)
         for s, paid in zip(sales, done):
-            self._event("sale", s["item"], txid=shown(me), input=s["input"], how=s["how"], price=s["price"],
+            self._event("sale", s["item"], items=s["items"], txid=shown(me), input=s["input"], how=s["how"], price=s["price"],
                         seller=s["seller"], buyer=s["buyer"], dues=paid)
             for d in paid:
                 if d["paid"] < d["amount"]:
@@ -160,7 +161,7 @@ class Index:
         if not sold: return None
         item, to = sold[0], t["outs"][landed[sold[0]][0]]["script"]
         (owes, roy), venue = self.owing(key, sold), self.venue.get(key)
-        base = dict(item=item, owes=owes, input=n, seller_out=n, seller=pay, buyer=to)
+        base = dict(item=item, items=sold, owes=owes, input=n, seller_out=n, seller=pay, buyer=to)
         for a in self.asks.get(key, []):
             if U.ask_filled_by(t, c, a) == n:
                 return dict(base, how="ask", price=a["net"], dues=U.dues(self.chain, a["net"], roy, venue, x))
@@ -323,6 +324,11 @@ class Index:
                 "listing": self.listing(key), "best_bid": self.bid_row(key, bids[0]) if bids else None,
                 "auction": self.auction_row(key) if key in self.auctions else None, "unpaid": self.unpaid(i)}
 
+    def about(self, e, q):
+        """Whether an event is about the item or collection asked for. A sale can be of several items at once."""
+        return (("item" not in q or q["item"] in e["items"])
+                and ("collection" not in q or any(self.collection(i) == q["collection"] for i in e["items"])))
+
     def event_row(self, e):
         out = {}
         for k, v in e.items():
@@ -360,7 +366,7 @@ class Index:
                 if one and one not in self.collections: return 404, dict(head, error="unknown collection")
                 rows, page = self._listings(dict(q, **({"collection": one} if one else {})))
                 r = self.collections[one]["royalty"] if one else None
-                sales = [e for e in self.events if e["event"] == "sale" and (not one or e["collection"] == one)]
+                sales = [e for e in self.events if e["event"] == "sale" and self.about(e, {"collection": one} if one else {})]
                 return 200, dict(head, collection=one, members=len(self.collections[one]["members"]) if one else None,
                                  royalty=r and {"to": self._addr(r[0]), "bps": r[1]}, listed=len(rows),
                                  floor=str(rows[0][0]) if rows else None, sales=len(sales), volume=str(sum(e["price"] for e in sales)),
@@ -388,8 +394,7 @@ class Index:
             if what in ("activity", "sales"):
                 h, _, n = q.get("after", "").partition(":")
                 at = (int(h), int(n or 0)) if h else (int(q.get("from_block", 0)), -1)
-                rows = [e for e in self.events if (e["height"], e["n"]) > at and (what == "activity" or e["event"] == "sale")
-                        and all(e.get(k) == q[k] for k in ("item", "collection") if k in q)]
+                rows = [e for e in self.events if (e["height"], e["n"]) > at and (what == "activity" or e["event"] == "sale") and self.about(e, q)]
                 page = rows[:max(1, min(int(q.get("limit", 100)), MOST_ROWS))]
                 return 200, dict(head, events=[self.event_row(e) for e in page],
                                  next=f"{page[-1]['height']}:{page[-1]['n']}" if page else q.get("after"), more=len(rows) > len(page))
