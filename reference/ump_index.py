@@ -389,18 +389,26 @@ def serve(indexes, port):
             tag = f'"{out.get("block", "")}"'
             if code == 200 and body is None and self.headers.get("If-None-Match") == tag: code, raw = 304, b""
             else: raw = json.dumps(out).encode()
+            self._send(code, raw, ("ETag", tag))
+
+        def _send(self, code, raw=b"", *more):
             self.send_response(code)
-            for k, v in (("Content-Type", "application/json"), ("Content-Length", str(len(raw))), ("ETag", tag),
-                         ("Cache-Control", "no-cache"), ("Access-Control-Allow-Origin", "*")): self.send_header(k, v)
+            for k, v in (("Content-Type", "application/json"), ("Content-Length", str(len(raw))), ("Cache-Control", "no-cache"),
+                         ("Access-Control-Allow-Origin", "*"), ("Access-Control-Expose-Headers", "ETag"), *more): self.send_header(k, v)
             self.end_headers(); self.wfile.write(raw)
+
+        def do_OPTIONS(self):       # a browser asks this first, before a JSON POST or an If-None-Match from another site
+            self._send(200, b"", ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+                       ("Access-Control-Allow-Headers", "Content-Type, If-None-Match"), ("Access-Control-Max-Age", "86400"))
 
         def do_GET(self): self._go()
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 100_000: return self.send_error(413)
-            try: self._go(json.loads(self.rfile.read(n)))
-            except ValueError: self.send_error(400)
+            if n > 100_000: self.close_connection = True; return self._send(413, b'{"error": "too long"}')
+            try: body = json.loads(self.rfile.read(n))
+            except ValueError: return self._send(400, b'{"error": "not JSON"}')
+            self._go(body)
 
         def log_message(self, *a): pass
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

@@ -343,9 +343,10 @@ code chunks and the `traits` object, reads them back, and prints the price. `unp
 ```
 
 - **Nothing is guessed or cleaned up.** What cannot be written exactly stops it, naming the piece: a trait listed twice, a
-  line break in a value, a missing id. The publisher decides, not the tool.
+  line break in a value, a missing id, a `number` on some pieces and not on others. The publisher decides, not the tool.
 - Numbers and `true` / `false` become their JSON text. `null` and `""` mean no value.
 - Names that follow the number become `piece_name`. Otherwise every name is kept whole under the key `Name`.
+- A code chunk of only empty rows is written with a label nobody uses (§3.2): `-<TAB>-`, then a `0` for each row.
 - **Compare before you sign.** The root proves nobody changed the table after it was published. It cannot say the
   marketplace's file was right. Creators should check it against their own files, and sign it with the wallet that makes
   the manifest `verified` where they still have it (collection-registry.md §5).
