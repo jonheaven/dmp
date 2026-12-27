@@ -85,6 +85,7 @@ that breaks a rule below is **void**: it is skipped and changes nothing.
 | 5 | Venue fee | `ref 6 · vout 1 · fee_bps 2 · address kind 1 · hash 20 or 32` |
 | 6 | Unpaid fee | `sale txid 32 · input 2` |
 | 7 | Approval | `inscription's txid 32 · index 2` |
+| 8 | Collection offer | `manifest's txid 32 · index 2 · price 4 · flags 1` |
 
 Numbers are little endian. `ref` is the first 6 bytes of the item's coin's txid as transactions write it, `vout` its
 output. The order is for the coin with that start that holds an item and for which the signature verifies; the signature
@@ -106,7 +107,7 @@ the BIP340 signature by the output key. The kind of address says which, so nothi
 
 Kinds 3 and 5 speak for the item's owner, and kind 7 for a creator ([collection-registry.md §5](collection-registry.md#5-approval)). Kinds 3 and 5 count only if the transaction's **input 0** spent a coin with exactly the item's script and
 signed with SIGHASH_ALL (`01`, or a 64-byte Taproot signature). The network has then already checked who sent them. Kind 7 counts
-for whoever sent it that way. For all of them, a coin that is P2PKH shows exactly `<signature> <33-byte key>`.
+for whoever sent it that way. Kind 8 speaks for the owner of the coin that pays (§6.1), in the same way. For all of them, a coin that is P2PKH shows exactly `<signature> <33-byte key>`.
 
 ## 4. What is signed
 
@@ -170,6 +171,28 @@ terms for a coin stand until it moves. `raise_bps` is at most 10,000.
 
 **Miner fees.** A bid's fee is fixed when it is signed. On a chain where fees jump, bid coins should hold some extra, or
 the seller can speed the sale up by spending their output.
+
+### 6.1 Offers on a whole collection
+
+"500 for any item of this collection." The chain can't see which coins hold an item, so no single signature can say that safely: a seller could hand over
+an empty coin and take the money. A bid therefore always names one item. An offer (kind 8) is a **notice** that one coin stands behind bids on many. It moves nothing.
+
+- It names the collection by its manifest. The coin is `A:0`, as in a bid: the carrier's input 0 spends an output of `A` that isn't output 0, has **exactly
+  the script of `A:0`**, and is signed as in §3.4. So nobody can offer with somebody else's coin.
+- It counts if `A:0` is unspent when it comes, is worth at least `price`, and is at a kind of address that can hold an item here. `price` is at least `min_output`. Flag 1: the royalty
+  comes out of the price, as in a bid. Other flags are void.
+- A newer offer from the same coin for the same collection takes its place. It ends when the coin is spent, which is how to withdraw it.
+- It is shown while the collection is `verified`, and with flag 1 only if there is a royalty.
+
+**How an owner takes it:**
+
+1. **There is a signed bid for the item**: accept it, as in §6. The buyer can be offline. It may be on the chain, or handed over by the buyer or any market as the
+   80 bytes of the bid followed by the txid of `A` (32 bytes, as transactions write it). Check it like any bid. Its sale counts the same.
+2. **There is none**: list the item for what the offer leaves the seller. The buyer's wallet can fill that ask, and so can anybody else. The seller is paid the same.
+
+**An offer is a promise, not a bid.** The buyer can stay away or spend the coin. An index and a market MUST show it apart from bids, never as an item's best bid, and say which items have a
+signed bid and how many other offers the coin stands behind. A lower offer doesn't undo a bid signed at a higher price: only spending the coin does.
+A bid also ends when its item moves, so a wallet that wants its offer to stay ready signs again for the new coin.
 
 ## 7. Exclusive listings
 
@@ -261,7 +284,7 @@ never makes a sale invalid, never changes an owner, and adds no interest.
 - `tools/regtest_doge.py`: **every operation on a private chain with a real Dogecoin Core 1.14.9** that relays only standard transactions: listings, repricing, cancelling, timed and falling
   prices, bids, withdrawals, auctions, royalties, venue fees, unpaid fees paid and let go, and exclusive listings. 47 checks, 10 of them things the node must refuse.
 - `tools/fuzz_index.py`: the index was fed 886 blocks of random and hostile transactions on Dogecoin, Bitcoin, Litecoin and Luckycoin: no crash, and taking blocks back and applying them again gave the same state.
-- Not done: a sale on any live network, relay rules of the nodes of chains other than Dogecoin, a second index written by somebody else.
+- Not done: collection offers (§6.1) on a real node, only in the reference index; a sale on any live network, relay rules of the nodes of chains other than Dogecoin, a second index written by somebody else.
 
 ## 12. What still needs work
 

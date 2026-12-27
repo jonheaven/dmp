@@ -317,6 +317,52 @@ def spent_bid_case():
     return out
 
 
+def offer_case():
+    """Offers on a whole collection (UMP.md §6.1): who may make one, what is shown, and a sale from a signed bid that was never on the chain."""
+    w, s, b, th = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER), U.key_script("p2pkh", THIEF)
+    cats, other, facts = "ab" * 32 + "i0", "cd" * 32 + "i7", {}
+    w.ix.collections = {cats: dict(members={"cat1i0", "cat2i0"}, royalty=w.royalty)}
+    one, two, money = w.mint(10**7, s), w.mint(10**7, s), w.mint(10**11, b)
+    w.block(one, two, money, items=[dict(id=f"cat{n + 1}i0", txid=txid(t), vout=0, offset=0) for n, t in enumerate((one, two))])
+    a = w.tx([(w.coin(money), BUYER)], [U.tx_out(501 * 10**8, b)] + [U.tx_out(10**7, b) for _ in range(5)] + [U.tx_out(10**7, th)])
+    w.block(a)
+    pay, one, two = w.coin(a), w.coin(one), w.coin(two)
+
+    def say(v, order, d=BUYER): w.block(w.tx([(w.coin(a, v), d)], [U.tx_out(0, order)]))
+    def seen(): return [[o["price"], o["to_seller"], o["signed_for"], o["other_offers_on_coin"]] for o in w.ix.answer("/offers/" + cats)[1]["offers"]]
+    offer = lambda c, dogs, r=True: U.encode(U.OFFER, collection=c, price=dogs * 10**8, royalty=r)  # noqa: E731
+    facts["order"] = offer(cats, 500).hex()
+    say(6, offer(cats, 400), THIEF)
+    facts["sent by somebody who doesn't own the coin"] = seen()
+    say(1, offer(cats, 502))
+    facts["more than the coin is worth"] = seen()
+    say(2, offer(cats, 500))
+    facts["an offer"] = seen()
+    say(3, offer(other, 500, False))
+    facts["with one on a collection that isn't verified"] = [seen(), len(w.ix.answer("/offers")[1]["offers"])]
+    say(4, offer(cats, 450))
+    facts["a newer one takes its place"] = seen()
+    say(5, make_bid("doge", two, pay, 450 * 10**8, w.royalty))
+    facts["with a signed bid on the chain for cat2"] = seen()
+    facts["on the market page"] = w.ix.answer("/market/" + cats)[1]["best_offer"]["price"]
+    # cat1's owner was handed a signed bid, and accepts it
+    d = U.decode(*body(make_bid("doge", one, pay, 450 * 10**8, w.royalty)))
+    t = U.read_bid("doge", d, one, pay, w.royalty)
+    U.unlock(t, 1, b, BUYER, d["sig"], U.ALL)
+    U.unlock(t, 0, s, SELLER, U.sign64(s, SELLER, U.digest("doge", t, 0, one, U.ALL, [one, pay])), U.ALL)
+    before = w.ix.answer("/offers")[1]["offers"]
+    w.block(t)
+    facts["sold"] = [[e["how"], e["item"], e["price"]] for e in w.ix.answer("/sales")[1]["events"]]
+    facts["the coin is spent: offers and bids are over"] = [seen(), w.ix.answer("/bids/cat2i0")[1]["bids"]]
+    facts["events"] = [[e["event"], e["price"]] for e in w.ix.answer("/activity?collection=" + cats)[1]["events"]]
+    w.ix.undo()
+    facts["undone"] = w.ix.answer("/offers")[1]["offers"] == before
+    raw = body(offer(cats, 500))[1]
+    facts["void"] = [[n, try_(lambda r=r: U.decode(U.OFFER, r)["price"])] for n, r in (
+        ("price 0", raw[:34] + bytes(4) + raw[38:]), ("an unknown flag", raw[:38] + b"\x02"), ("a byte short", raw[:-1]), ("a byte more", raw + b"\0"))]
+    return facts
+
+
 def split_cases():
     """Two items on one coin, and the seller keeps one: only what leaves the seller is sold and owes."""
     out = []
@@ -378,7 +424,7 @@ def gen():
                          sales=[dict(name=n, ok=ok, txid=shown(txid(t))) for n, t, _, ok in sales])
     amounts = [0, 1, 546, 2**28 - 1, 2_684_354_600, 420_690_000_000, 10**18]
     return dict(spec="UMP.md (draft)", note="Test keys are 11 to 16. tools/ump-consensus runs each sale through node code.",
-                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), start=start_cases(), bundle=bundle_case(), split=split_cases(), spent_bid=spent_bid_case(), chains=chains,
+                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), start=start_cases(), bundle=bundle_case(), split=split_cases(), spent_bid=spent_bid_case(), offers=offer_case(), chains=chains,
                 stories={c: story(c)[1] for c in ("doge", "btc", "lky", "wjk", "kot")})
 
 
@@ -387,7 +433,7 @@ def main(argv):
         json.dump(gen(), open(argv[2], "w", encoding="utf-8", newline="\n"), indent=1); return 0
     if len(argv) == 3 and argv[1] == "check":
         want, got = json.load(open(argv[2], encoding="utf-8")), json.loads(json.dumps(gen()))
-        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void", "start", "bundle", "split", "spent_bid")]
+        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void", "start", "bundle", "split", "spent_bid", "offers")]
         for name, ok in rows:
             if not ok: print("DIFFERS:", name)
         print(f"{sum(ok for _, ok in rows)}/{len(rows)} groups ok"); return 0 if all(ok for _, ok in rows) else 1

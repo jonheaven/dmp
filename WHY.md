@@ -100,6 +100,20 @@ It is the only cancel the chain enforces. A "cancelled" note would make a listin
 
 So that a bid can be accepted at once, without asking the bidder again. The coin stays at the bidder's own address, and spending it withdraws the bid. Nobody holds it for them.
 
+### Why isn't an offer on a whole collection a real bid?
+
+Because the chain can't tell a collection's item from an empty coin. A signature that said "any item of this collection" could be filled with nothing, and the money would be gone.
+So the money is always behind bids that each name one item, and the offer is a small public notice that those bids exist, or will be signed.
+
+| Instead we could have | Why not |
+| --- | --- |
+| Put a bid for every item on the chain | Firm for everybody, but about 0.01 Ð each on Dogecoin: 100 Ð for 10,000 items. A bid also ends when its item moves |
+| Pack all the bids into one inscription | By our estimate 8 to 9 Ð for 10,000, a second way to write orders, and it goes stale the same way |
+| Lock the money with an agent who checks the item | Works, but the agent could take the money |
+| Leave offers to each market | Then only that market's visitors see them, which is what UMP is meant to end |
+
+**The cost:** where no bid is signed, the buyer can back out. That is why it must be shown as a promise, and why an owner can simply list at that price instead of waiting.
+
 ## Fees and royalties
 
 ### Why don't you enforce royalties?
@@ -161,6 +175,7 @@ public. None of them took part, saw this, or agreed to anything.**
 | No promise to enforce royalties | For | For | For, if fees are shown | For: don't promise what you can't check | For |
 | Unpaid fees stay with the item | **Against:** a debt the chain doesn't know | **Doubts:** marks a clean item | For: markets need it | **Doubts:** the next owner did nothing | For, if it's one line |
 | Exclusive listings | For: the seller gets out by date | For | For | For, if the agent can't take the item | For |
+| Collection offers as a notice | For: it's called a promise, and money only follows a signature | For: 41 bytes | **Doubts:** wants every offer firm | For, if it's kept apart from real bids | For: one offer, every market |
 | Approval by a transaction | For | For | **Doubts:** one more step | For: same proof everywhere | **Doubts:** one more step |
 | Dropping ÐMP | For | For: one format | For | For, while nobody depends on it | For |
 | The name | For | For | For | For | **Doubts:** nobody knows "UTXO" |
@@ -170,6 +185,8 @@ public. None of them took part, saw this, or agreed to anything.**
 - **Paying with another coin.** CZ and Elon are right about the button and lose on the protocol: a market changes the coins first, and the listing stays simple.
 - **Unpaid fees.** The closest call. CZ wins on having the tally, because markets would otherwise each keep their own. Satoshi, Casey and Vitalik win on its limits: it never
   makes a sale invalid, never changes an owner, adds no interest, must be shown *before* anybody buys, and can be let go.
+- **Collection offers.** CZ is right that a firm offer is better, and loses: making it firm for every item costs far more or needs somebody to hold the money. Signed bids give it wherever
+  the buyer wants it.
 - **The lowest price.** CZ's worry stays: wallets MUST warn a seller who lists again at a higher price without moving the item (UMP.md §10).
 - **One more step for creators.** Satoshi and Vitalik win: a proof that works the same on every chain is worth one small transaction, once per collection.
 - **The name.** Elon loses the name and wins how it's explained: say "UMP", then what it does.

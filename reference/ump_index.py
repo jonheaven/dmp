@@ -14,7 +14,7 @@ import ump as U
 KEEP = 100          # blocks that can be undone
 MOST_IDS, MOST_ROWS = 500, 500
 BASE = "/ump/v1/"
-STATE = ("coins", "made", "at", "where", "names", "asks", "bids", "venue", "auctions", "exclusive", "owed", "approvals", "events", "blocks", "refs")
+STATE = ("coins", "made", "at", "where", "names", "asks", "bids", "venue", "auctions", "exclusive", "owed", "approvals", "offers", "events", "blocks", "refs")
 
 
 def txid(t): return U.sha256d(U.ser_tx(t, witness=False))
@@ -37,6 +37,7 @@ class Index:
         self.exclusive = {}  # coin script -> terms
         self.owed = {}       # item -> [balances]
         self.approvals = {}  # item -> [(height, script)]: who approved a manifest, for collection_registry.py
+        self.offers = {}     # coin that pays -> {collection: offer}
         self.events, self.blocks, self.undo_log = [], [], []
 
     # ── following the chain ──
@@ -117,6 +118,7 @@ class Index:
             if not c: continue
             key = (c["prev"], c["vout"])
             self.coins.pop(key, None)
+            self.offers.pop(key, None)
             if key not in self.at: continue
             item, held = self.named(key), self.at[key]
             sale = self._sale(t, n, c, key, item, landed, spent)
@@ -215,6 +217,15 @@ class Index:
                 if a: self._count(a, b)
                 self._event("bid", item, price=b["price"], bidder=self.made[pays]["script"], txid=shown(me))
                 return
+        elif kind == U.OFFER:
+            i = t["ins"][0]
+            pays = (i["prev"], 0)
+            if not first or not i["vout"] or pays not in self.coins: return
+            U.read_offer(self.chain, d, self.coins[pays], U.sender(t, first))
+            self.offers.setdefault(pays, {})[d["collection"]] = dict(d, height=h, carrier=me)      # a newer one takes its place
+            n = self.events[-1]["n"] + 1 if self.events and self.events[-1]["height"] == h else 0
+            self.events.append(dict(height=h, n=n, event="offer", item=None, items=[], collection=d["collection"], price=d["price"],
+                                    bidder=first["script"], txid=shown(me)))
         elif kind in (U.AUCTION, U.FEE):
             who = U.sender(t, first) if first else None
             keys = self._coin(d, who) if who else []
@@ -312,6 +323,22 @@ class Index:
                 "accept": {"tx": U.ser_tx(self._live_bid(key, b), witness=False).hex(), "bidder_signature": U.wire_sig(c["script"], b["sig"], U.ALL).hex(),
                            "coin": {"txid": shown(b["coin"][0]), "vout": b["coin"][1], "value": str(c["value"]), "script": c["script"].hex()}}}
 
+    def live_offers(self, collection=None):
+        """Offers on verified collections whose coin is unspent, highest first, then oldest. A promise, not a bid (UMP.md §6.1)."""
+        rows = [(-o["price"], o["height"], shown(o["carrier"]), coin, c) for coin, by in self.offers.items() for c, o in by.items()
+                if c in self.collections and collection in (None, c) and (not o["royalty"] or self.collections[c]["royalty"])]
+        return [self.offer_row(coin, c) for *_, coin, c in sorted(rows)]
+
+    def offer_row(self, coin, collection):
+        o, c = self.offers[coin][collection], self.coins[coin]
+        r = self.collections[collection]["royalty"]
+        cut = o["price"] * r[1] // 10_000 if o["royalty"] else 0
+        signed = sorted(self.named(k) for k, rows in self.bids.items() if any(self.collection(i) == collection for _, i, _ in self.at[k])
+                        and any(b["coin"] == coin and b["price"] >= o["price"] and self._live_bid(k, b) for b in rows))
+        return {"collection": collection, "price": str(o["price"]), "royalty": o["royalty"], "to_seller": str(o["price"] - cut), "bidder": self._addr(c["script"]),
+                "height": o["height"], "carrier": shown(o["carrier"]), "coin": {"txid": shown(coin[0]), "vout": coin[1], "value": str(c["value"])},
+                "signed_for": signed[:MOST_IDS], "other_offers_on_coin": sum(x != collection for x in self.offers[coin])}
+
     def auction_row(self, key):
         a = self.auctions[key]
         live = [b for b in a["counted"] if self._live_bid(key, b)]
@@ -331,7 +358,7 @@ class Index:
     def about(self, e, q):
         """Whether an event is about the item or collection asked for. A sale can be of several items at once."""
         return (("item" not in q or q["item"] in e["items"])
-                and ("collection" not in q or any(self.collection(i) == q["collection"] for i in e["items"])))
+                and ("collection" not in q or e["collection"] == q["collection"] or any(self.collection(i) == q["collection"] for i in e["items"])))
 
     def event_row(self, e):
         out = {}
@@ -370,10 +397,11 @@ class Index:
                 if one and one not in self.collections: return 404, dict(head, error="unknown collection")
                 rows, page = self._listings(dict(q, **({"collection": one} if one else {})))
                 r = self.collections[one]["royalty"] if one else None
+                offers = self.live_offers(one) if one else []
                 sales = [e for e in self.events if e["event"] == "sale" and self.about(e, {"collection": one} if one else {})]
                 return 200, dict(head, collection=one, members=len(self.collections[one]["members"]) if one else None,
                                  royalty=r and {"to": self._addr(r[0]), "bps": r[1]}, listed=len(rows),
-                                 floor=str(rows[0][0]) if rows else None, sales=len(sales), volume=str(sum(e["price"] for e in sales)),
+                                 floor=str(rows[0][0]) if rows else None, best_offer=offers[0] if offers else None, sales=len(sales), volume=str(sum(e["price"] for e in sales)),
                                  recent_sales=[self.event_row(e) for e in sales[:-11:-1]], **page)
             if what == "listings": return 200, dict(head, **self._listings(q)[1])
             if what == "items":
@@ -391,6 +419,10 @@ class Index:
                 if "bidder" in q: rows = [r for r in rows if r["bidder"] == q["bidder"]]
                 rows.sort(key=lambda r: (-int(r["price"]), r["item"]))
                 return 200, dict(head, bids=rows[:MOST_ROWS])
+            if what == "offers":
+                rows = self.live_offers(one)
+                if "bidder" in q: rows = [r for r in rows if r["bidder"] == q["bidder"]]
+                return 200, dict(head, offers=rows[:MOST_ROWS])
             if what == "auctions": return 200, dict(head, auctions=sorted((self.auction_row(k) for k in self.auctions), key=lambda a: (a["end"], a["item"]))[:MOST_ROWS])
             if what == "unpaid":
                 rows = [dict(u, item=i) for i in ([one] if one else sorted(self.owed)) for u in self.unpaid(i)]

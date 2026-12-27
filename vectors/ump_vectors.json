@@ -243,6 +243,97 @@
    1
   ]
  ],
+ "offers": {
+  "order": "6a29d228abababababababababababababababababababababababababababababababab000080f0fa3201",
+  "sent by somebody who doesn't own the coin": [],
+  "more than the coin is worth": [],
+  "an offer": [
+   [
+    "50000000000",
+    "47500000000",
+    [],
+    0
+   ]
+  ],
+  "with one on a collection that isn't verified": [
+   [
+    [
+     "50000000000",
+     "47500000000",
+     [],
+     1
+    ]
+   ],
+   1
+  ],
+  "a newer one takes its place": [
+   [
+    "45000000000",
+    "42750000000",
+    [],
+    1
+   ]
+  ],
+  "with a signed bid on the chain for cat2": [
+   [
+    "45000000000",
+    "42750000000",
+    [
+     "cat2i0"
+    ],
+    1
+   ]
+  ],
+  "on the market page": "45000000000",
+  "sold": [
+   [
+    "bid",
+    "cat1i0",
+    "45000000000"
+   ]
+  ],
+  "the coin is spent: offers and bids are over": [
+   [],
+   []
+  ],
+  "events": [
+   [
+    "offer",
+    "50000000000"
+   ],
+   [
+    "offer",
+    "45000000000"
+   ],
+   [
+    "bid",
+    "45000000000"
+   ],
+   [
+    "sale",
+    "45000000000"
+   ]
+  ],
+  "undone": true,
+  "void": [
+   [
+    "price 0",
+    "void: price is 0"
+   ],
+   [
+    "an unknown flag",
+    "void: unknown flags"
+   ],
+   [
+    "a byte short",
+    "void: length"
+   ],
+   [
+    "a byte more",
+    "void: length"
+   ]
+  ]
+ },
  "chains": {
   "doge": {
    "orders": [

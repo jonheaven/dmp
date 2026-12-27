@@ -6,7 +6,8 @@ import os,sys,random,time,copy,traceback,json
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","reference"))
 import ump as U, ump_vectors as V
 seed=int(sys.argv[1]); chain=sys.argv[2]; R=random.Random(seed); most=int(sys.argv[3][:-1]) if len(sys.argv)>4 else 0; end=time.time()+(600 if most else int(sys.argv[3]) if len(sys.argv)>3 else 25)
-PATHS=("/status","/market","/listings?limit=7","/listings?unpaid=none","/listings?collection=cats","/auctions","/bids","/unpaid","/activity?limit=500","/sales?limit=3",*(f"/{p}/cat{i}i0" for i in range(1,7) for p in ("item","bids")))
+DOGS="c"*64+"i0"   # a collection an offer can name
+PATHS=("/status","/market","/listings?limit=7","/listings?unpaid=none","/listings?collection=cats","/auctions","/bids","/offers","/unpaid","/activity?limit=500","/sales?limit=3",*(f"/{p}/cat{i}i0" for i in range(1,7) for p in ("item","bids")))
 def record(told,ix):
     """The blocks, and after each the answers that changed (without the head: chain, height, block)."""
     out,old=[],{}
@@ -18,7 +19,7 @@ def record(told,ix):
         out.append(dict({k:b[k] for k in ("height","hash","prev","time")},txs=[U.ser_tx(t).hex() for t in b["txs"]],
                         items=[dict(id=i["id"],txid=V.shown(i["txid"]),vout=i["vout"],offset=i["offset"]) for i in b["items"]],answers=new))
     return out
-w=V.Chain(chain); unit=U.CHAINS[chain]["min_output"]; ds=[11,12,13,14]
+w=V.Chain(chain); unit=U.CHAINS[chain]["min_output"]; ds=[11,12,13,14]; w.ix.collections[DOGS]=w.ix.collections["cats"]
 kinds=U.CHAINS[chain]["spends"]; scr=lambda d,k=None:U.key_script(k or R.choice(kinds),d)
 live=[]; items=[]; crashes={}; n=0; und=0
 def snap(ix): return (ix.digest(),repr(sorted(ix.owed.items())),repr(ix.events),repr(sorted(ix.where.items())))
@@ -40,7 +41,8 @@ def carrier():
         elif k==6:
             o=[r for v in w.ix.owed.values() for r in v]; r=R.choice(o) if o else dict(sale=b"\1"*32,input=0); s=U.encode(U.PAID,sale=r["sale"],input=r["input"])
         elif k==7: s=U.encode(U.APPROVE,item=R.choice(["cat1i0".replace("cat1","a"*64),"b"*64+"i65535"]))
-        else: s=b"\x6a"+U.push(bytes([0xd2,0x20|R.randrange(16)])+R.randbytes(R.choice([0,1,19,30,34,42,72,78]))) 
+        elif k==8: s=U.encode(U.OFFER,collection=DOGS,price=R.choice([1,10,40])*unit,royalty=R.random()<.5)
+        else: s=b"\x6a"+U.push(bytes([0xd2,0x20|R.randrange(16)])+R.randbytes(R.choice([0,1,19,30,34,39,42,72,78])))
     except Exception as e: s=b"\x6a"+U.push(b"\xd2\x21"+R.randbytes(78))
     if R.random()<.35:
         b=bytearray(s)
@@ -112,7 +114,7 @@ while time.time()<end and not (most and n>=most):
     try: w.block(*ts)
     except Exception as e:
         crashes.setdefault(traceback.format_exc().strip().split("\n")[-3].strip()+" "+repr(e)[:90],n); break
-    for p in ("/market","/market/cats","/listings","/auctions","/bids","/unpaid","/status","/activity?limit=500","/item/cat1i0"):
+    for p in ("/market","/market/cats","/listings","/auctions","/bids","/offers","/unpaid","/status","/activity?limit=500","/item/cat1i0"):
         try: w.ix.answer(p)
         except Exception as e: crashes.setdefault(p+" "+traceback.format_exc().strip().split("\n")[-3].strip()+" "+repr(e)[:90],n)
     if n%25==0:

@@ -20,6 +20,7 @@ The demo is a made-up chain. To run it on a real one you need that chain's inscr
 | One item's page | `GET /item/{id}` | the same for one |
 | **Buying** | nothing more | `fill` in every listing is all a wallet needs besides the buyer's coins |
 | Accepting a bid | `GET /bids/{id}` | `accept.tx` is the whole sale; add two signatures |
+| Offers on a collection | `GET /offers/{collection}` | highest first; the top one is also `best_offer` on the collection page |
 | **What changed** | `GET /activity?after={cursor}` | every order, sale, cancel and fee since then |
 | Fees owed on an item | `GET /unpaid/{id}` | also in every listing |
 | Fees owed to a creator or market | `GET /unpaid?to={address}` | |
@@ -40,6 +41,7 @@ only what it names.
 | `POST /items` | `{"ids": [...]}`, 1 to 500 |
 | `GET /item/{id}` | |
 | `GET /bids/{id}`, `/bids?bidder=` | live ones, highest first for an item |
+| `GET /offers`, `/offers/{collection}` | `bidder`. Live ones, highest first |
 | `GET /auctions` | soonest end first |
 | `GET /sales` | `item`, `collection`, `from_block`, `after`, `limit`. Oldest first |
 | `GET /activity` | the same |
@@ -89,9 +91,21 @@ only what it names.
 - everything on the coin (`also_on_coin`) lands on the buyer's output;
 - the buyer has seen `price`, `dues`, `total` and `unpaid`.
 
+### An offer on a collection
+
+```json
+{ "collection": "…i0", "price": "50000000000", "royalty": true, "to_seller": "47500000000", "bidder": "D…",
+  "height": 1005, "carrier": "txid", "coin": { "txid": "…", "vout": 0, "value": "50100000000" },
+  "signed_for": ["…i0"], "other_offers_on_coin": 1 }
+```
+
+`signed_for` lists the items whose owner can accept now, from bids on the chain by the same coin at this price or more (at most 500); get the sale from `/bids/{id}`. For any other item it is a
+promise ([UMP.md §6.1](UMP.md#61-offers-on-a-whole-collection)): show "the buyer has to confirm", and offer to list at `to_seller`. Don't count it as the item's best bid.
+`other_offers_on_coin` matters because the first sale ends all of them.
+
 ## 4. Staying in step
 
-Events are `ask`, `cancel`, `sale`, `bid`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, `approve`, in chain order, with a cursor `height:n`.
+Events are `ask`, `cancel`, `sale`, `bid`, `offer`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, `approve`, in chain order, with a cursor `height:n`.
 `items` lists everything the event is about: a sale of a coin with several items is one event, with one price, and is found by each of them.
 
 **When blocks are undone**, events after that point are replaced. Keep the hash of the last block you handled. If `GET /block/{height}` gives another
@@ -115,10 +129,11 @@ same tables in a database:
 | asks, bids, venue fees, auctions | coin | removed when the coin is spent |
 | live listings | `(collection, price, item)`, `(seller, price, item)` | `/market`, `/listings`: one range read, no sorting |
 | best bid | coin | `/items` |
+| offers | coin that pays; also `(collection, price)` | `/offers`, `/market/{collection}` |
 | unpaid | item; also `to` | every listing, `/unpaid` |
 | events | `(height, n)`; also `(item, …)`, `(collection, …)` | `/activity`, `/sales` |
 | undo | height → rows changed | taking a block back |
 
-Only coins that hold an item, and coins behind bids, have to be watched; a node's `gettxout` answers for the second.
+Only coins that hold an item, and coins behind bids and offers, have to be watched; a node's `gettxout` answers for the second.
 
 **Compare.** `digest` is SHA-256 over the lines `txid:vout item net`, sorted, joined by LF. Two indexes with the same one at the same block show the same listings.

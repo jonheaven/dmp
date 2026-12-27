@@ -4,6 +4,7 @@
 
 ## Draft (2026-12-26)
 
+- **Offers on a whole collection** (UMP.md §6.1): the new kind 8, a 41-byte notice that one coin stands behind bids on many items, so every market can show it. New call `/offers`.
 - **ÐMP becomes UMP**, one protocol for the whole family of chains, Dogecoin included. Nobody but its authors and testers used ÐMP, so there is no second
   format to support. The old version is in [archive/](archive/README.md).
 - **Start height on Dogecoin: 6,516,000** (27 December 2026), for tests with real items. ÐMP ends there. Test networks are open; other chains have none yet.
