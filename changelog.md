@@ -7,7 +7,8 @@
 - **ÐMP becomes UMP**, one protocol for the whole family of chains, Dogecoin included. Nobody but its authors and testers used ÐMP, so there is no second
   format to support. The old version is in [archive/](archive/README.md).
 - **Start height on Dogecoin: 6,516,000** (27 December 2026), for tests with real items. ÐMP ends there. Test networks are open; other chains have none yet.
-- **Every operation run on a real Dogecoin Core**, on a private chain (`tools/regtest_doge.py`).
+- **Every operation run on a real Dogecoin Core**, on a private chain with real inscriptions (`tools/regtest_doge.py`). Give it the address of
+  your own index and it compares every answer with the reference index, block by block.
 - **Auctions:** a bid counts if it verifies when it comes; that its coin is unspent matters only for winning. An index no longer needs every coin of the chain.
 - **Several items on one coin:** only those that leave the seller are sold and owe fees, and a sale names all of them (`items`). A bundle is listed
   in the collection of each of its items.

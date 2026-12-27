@@ -1,9 +1,13 @@
 """Every UMP operation on a private Dogecoin chain, sent to a real Dogecoin Core that relays only standard transactions.
 
   python3 tools/regtest_doge.py <folder with dogecoind> <empty folder for its data>
+  python3 tools/regtest_doge.py <the same two> http://127.0.0.1:8080/ump/v1/doge     # and compare your own index with it
+
+Your index follows the node at http://ump:test@127.0.0.1:28555. After every block it must give the answers the reference index gives,
+without verified collections. The items are real inscriptions.
 
 Test keys only. After each block the reference index reads the same block from the node, and both must agree."""
-import base64, hashlib, json, os, struct, subprocess, sys, time, urllib.error, urllib.request
+import base64, json, os, struct, subprocess, sys, time, urllib.error, urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reference"))
 import ump as U
@@ -11,9 +15,10 @@ import ump_vectors as V
 from ump_index import Index, shown, txid
 
 BIN, DATA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+OTHER = sys.argv[3].rstrip("/") if len(sys.argv) > 3 else None
 PORT, D, FEE = 28555, 10**8, 5 * 10**6           # RPC port, one DOGE, a generous miner fee
 S, B, A, C, VEN, T = V.SELLER, V.BUYER, V.AGENT, V.CREATOR, V.VENUE, V.THIEF
-U.CHAINS["doge"]["exclusive_from"] = 1_400       # a private chain is short; CHECKLOCKTIMEVERIFY is on from 1,351
+U.CHAINS["doge"]["exclusive_from"] = 1_351       # a private chain is short; CHECKLOCKTIMEVERIFY is on from this block
 pk = lambda d: U.key_script("p2pkh", d)  # noqa: E731
 results, sizes = [], []
 
@@ -65,22 +70,57 @@ def tx(ins, outs, locktime=0):
     return t
 
 
+def local(a):
+    """An address as the private chain writes it."""
+    n = 0
+    for x in a: n = n * 58 + "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".index(x)
+    raw = n.to_bytes(25, "big"); return U.b58check({0x1e: b"\x6f", 0x16: b"\xc4"}[raw[0]] + raw[1:21])
+
+
+def localized(v, key=None):
+    if isinstance(v, dict): return {k: localized(x, k) for k, x in v.items()}
+    if isinstance(v, list): return [localized(x, key) for x in v]
+    return local(v) if key in ("to", "seller", "buyer", "bidder", "owner", "by") and v else v
+
+
 class Net:
-    def __init__(self): self.ix, self.born = None, []
+    def __init__(self): self.ix, self.plain, self.born, self.ids, self.same, self.apart = None, None, [], {}, 0, []
 
     def mine(self, n=1):
         for h in rpc("generate", n): self.read(h)
+        if OTHER: self.compare()
+
+    def compare(self):
+        """Asks both indexes the same things, once the other has read the last block."""
+        def get(q, body=None):
+            r = urllib.request.Request(OTHER + q, body and json.dumps(body).encode(), {"Content-Type": "application/json"})
+            try: return json.load(urllib.request.urlopen(r, timeout=20))
+            except urllib.error.HTTPError as e: return json.load(e)
+        tip = self.plain.blocks[-1]["hash"]
+        for _ in range(600):
+            try:
+                if get("/status").get("block") == tip: break
+            except OSError: pass
+            time.sleep(0.1)
+        else: raise SystemExit("the other index does not follow")
+        ids = list(self.ids.values()); near = max(0, self.plain.height - 3)
+        asks = [(q, None) for q in ("/status", "/market", "/listings?limit=2", "/listings?unpaid=none", "/auctions", "/bids", "/unpaid", "/sales?limit=500", f"/activity?after={near}:0", "/activity?limit=500")]
+        for q, body in asks + ([("/items", dict(ids=ids))] if ids else []) + [(f"/{p}/{i}", None) for i in ids[-2:] for p in ("listing", "bids", "unpaid")]:
+            want, got = localized(self.plain.answer(q, body)[1]), get(q, body)
+            if want == got: self.same += 1
+            elif len(self.apart) < 3: self.apart.append(q); print("DIFFERENT", q, "\n  reference:", json.dumps(want, sort_keys=True)[:1500], "\n  the other:", json.dumps(got, sort_keys=True)[:1500], flush=True)
+            else: self.apart.append(q)
 
     def read(self, h):
         b = rpc("getblock", h)
         txs = [parse(bytes.fromhex(rpc("getrawtransaction", x))) for x in b["tx"]]
         names = {txid(t) for t in txs}
-        self.ix.apply(dict(height=b["height"], hash=h, prev=b["previousblockhash"], time=b["time"], txs=txs, items=[i for i in self.born if i["txid"] in names]))
+        for ix in (self.ix, self.plain): ix.apply(dict(height=b["height"], hash=h, prev=b["previousblockhash"], time=b["time"], txs=txs, items=[i for i in self.born if i["txid"] in names]))
 
     @property
     def height(self): return rpc("getblockcount")
     def ask(self, q, body=None): return self.ix.answer(q, body)[1]
-    def item(self, i): return self.ask("/item/" + i)
+    def item(self, i): return self.ask("/item/" + self.ids[i])
 
 
 
@@ -108,12 +148,13 @@ def main():
 def run():
     for _ in range(15): rpc("generate", 100)
     w = Net()
-    w.ix = Index("doge", {"cats": dict(members={"royal1", "royal2", "royal3", "royal4", "excl1"}, royalty=(pk(C), 500))}, starts=0)
+    w.ix = Index("doge", {"cats": dict(members=set(), royalty=(pk(C), 500))}, starts=0)
+    w.plain = Index("doge", {}, starts=0)
     addr = lambda d: U.b58check(b"\x6f" + U.kind_of(pk(d))[1])  # noqa: E731
     # money: many coins of 20 DOGE for everybody, big ones for the buyer
     ids = [rpc("sendtoaddress", addr(d), n) for d, n in ((S, 2000), (B, 90000), (C, 200), (T, 200), (A, 200))]
     h = rpc("generate", 1)[0]
-    w.ix.starts = 0; w.read(h)
+    w.read(h)
     purses = {}
     for d, i, n, each in zip((S, B, C, T, A), ids, (60, 60, 8, 8, 8), (20 * D, 1200 * D, 20 * D, 20 * D, 20 * D)):
         t = parse(bytes.fromhex(rpc("getrawtransaction", i)))
@@ -127,9 +168,18 @@ def run():
     def say(name, d, script):
         k = coin(d); return send(name, tx([(k, d)], [U.tx_out(0, script), U.tx_out(k["value"] - FEE, pk(d))]))
 
-    def give(name, d=S, postage=D // 10):
-        k = coin(d); t = send("setup", tx([(k, d)], [U.tx_out(postage, pk(d)), U.tx_out(k["value"] - postage - FEE, pk(d))]))
-        w.born.append(dict(id=name, txid=txid(t), vout=0, offset=0)); w.mine(); return c(t)
+    def give(name, d=S, postage=D // 10, royal=False, mine=True):
+        """A real inscription: a coin locked to a script that drops the content, then the transaction that shows it."""
+        k = coin(d); lock = b"\x21" + U.pub(d) + b"\xad" + b"\x75" * 5 + b"\x51"; home = b"\xa9\x14" + U.hash160(lock) + b"\x87"
+        a = send("inscription: commit", tx([(k, d)], [U.tx_out(postage + FEE, home), U.tx_out(k["value"] - postage - 2 * FEE, pk(d))]))
+        t = dict(version=1, locktime=0, ins=[U.tx_in(txid(a), 0)], outs=[U.tx_out(postage, pk(d))])
+        sig = U.wire_sig(pk(d), U.sign64(b"", d, U.digest("doge", t, 0, c(a), U.ALL, code=lock)), U.ALL)
+        t["ins"][0]["script"] = U.push(b"ord") + b"\x51" + U.push(b"text/plain") + b"\x00" + U.push(name.encode()) + U.push(sig) + U.push(lock)
+        send("inscription: reveal", t); w.ids[name] = i = shown(txid(t)) + "i0"
+        if royal: w.ix.collections["cats"]["members"].add(i)
+        w.born.append(dict(id=i, txid=txid(t), vout=0, offset=0))
+        if mine: w.mine()
+        return c(t)
 
     def ask(k, net, d=S, x=None, locktime=0): return V.make_ask("doge", k, net, x, locktime, d=d)
 
@@ -152,8 +202,8 @@ def run():
         z, o = bid; b = U.decode(*V.body(o)); t = U.read_bid("doge", b, k, z, roy)
         U.unlock(t, 1, z["script"], bidder, b["sig"], U.ALL); U.unlock(t, 0, k["script"], d, U.sign64(k["script"], d, U.digest("doge", t, 0, k, U.ALL)), U.ALL)
         return t
-    last = lambda i: w.ask(f"/sales?item={i}")["events"][-1:]  # noqa: E731
-    owner = lambda i: w.ix.coins[w.ix.where[i]]["script"]  # noqa: E731
+    last = lambda i: w.ask(f"/sales?item={w.ids[i]}")["events"][-1:]  # noqa: E731
+    owner = lambda i: w.ix.coins[w.ix.where[w.ids[i]]]["script"]  # noqa: E731
 
     print("\nRound 1: listings")
     k = give("dog1"); say("ask", S, ask(k, 10 * D)); w.mine()
@@ -203,34 +253,32 @@ def run():
         check(f"9 accepted early, {'as the terms allow' if early else 'against the terms: still a sale, the chain decides'}", last(n)[0]["price"] == str(25 * D))
 
     print("\nRound 4: fees")
-    man = give("a" * 64 + "i0", C); w.born[-1]["id"] = name = shown(man["prev"]) + "i0"
-    w.ix.names[name] = w.ix.names.pop("a" * 64 + "i0"); w.ix.where[name] = w.ix.where.pop("a" * 64 + "i0")
-    w.ix.at[(man["prev"], 0)] = [(w.ix.names[name], name, 0)]
+    give("manifest", C); name = w.ids["manifest"]
     say("approval", C, U.encode(U.APPROVE, item=name)); w.mine(); check("10 the creator approves a manifest", [x for _, x in w.ix.approvals[name]] == [pk(C)])
-    k = give("royal1"); say("ask", S, ask(k, 100 * D)); w.mine(); send("sale with a royalty", buy(k, live(k))[0]); w.mine()
+    k = give("royal1", royal=True); say("ask", S, ask(k, 100 * D)); w.mine(); send("sale with a royalty", buy(k, live(k))[0]); w.mine()
     check("10 sold with its royalty: nothing owed", last("royal1")[0]["dues"][0]["paid"] == str(5 * D) and not w.item("royal1")["unpaid"])
-    k = give("royal2"); say("ask", S, ask(k, 100 * D)); w.mine(); t = send("sale", buy(k, live(k), drop="royalty")[0]); w.mine()
-    check("11 sold without it: 5 DOGE unpaid, still the buyer's", w.ask("/unpaid/royal2")["total"] == str(5 * D) and owner("royal2") == pk(B))
+    k = give("royal2", royal=True); say("ask", S, ask(k, 100 * D)); w.mine(); t = send("sale", buy(k, live(k), drop="royalty")[0]); w.mine()
+    check("11 sold without it: 5 DOGE unpaid, still the buyer's", w.ask("/unpaid/" + w.ids["royal2"])["total"] == str(5 * D) and owner("royal2") == pk(B))
     note = U.encode(U.PAID, sale=txid(t), input=1)
     for half in (3 * D, 0):
         z = coin(B); send("unpaid fee paid", tx([(z, B)], [U.tx_out(5 * D // 2, pk(C)), U.tx_out(0, note), U.tx_out(z["value"] - 5 * D // 2 - FEE, pk(B))])); w.mine()
-        check(f"11 half paid: {'half left' if half else 'nothing left'}", w.ask("/unpaid/royal2")["total"] == str(5 * D // 2 if half else 0))
-    k = give("royal3"); say("ask", S, ask(k, 100 * D)); w.mine(); t = send("sale", buy(k, live(k), drop="royalty")[0]); w.mine(); note = U.encode(U.PAID, sale=txid(t), input=1)
-    say("unpaid fee", T, note); w.mine(); check("11 a stranger can't let it go", w.ask("/unpaid/royal3")["total"] == str(5 * D))
-    say("unpaid fee", C, note); w.mine(); check("11 the creator can", w.ask("/unpaid/royal3")["total"] == "0")
-    k = give("royal4"); say("venue fee", S, U.encode(U.FEE, prev=k["prev"], vout=0, fee_bps=200, to=pk(VEN))); say("ask", S, ask(k, 100 * D)); w.mine()
+        check(f"11 half paid: {'half left' if half else 'nothing left'}", w.ask("/unpaid/" + w.ids["royal2"])["total"] == str(5 * D // 2 if half else 0))
+    k = give("royal3", royal=True); say("ask", S, ask(k, 100 * D)); w.mine(); t = send("sale", buy(k, live(k), drop="royalty")[0]); w.mine(); note = U.encode(U.PAID, sale=txid(t), input=1)
+    say("unpaid fee", T, note); w.mine(); check("11 a stranger can't let it go", w.ask("/unpaid/" + w.ids["royal3"])["total"] == str(5 * D))
+    say("unpaid fee", C, note); w.mine(); check("11 the creator can", w.ask("/unpaid/" + w.ids["royal3"])["total"] == "0")
+    k = give("royal4", royal=True); say("venue fee", S, U.encode(U.FEE, prev=k["prev"], vout=0, fee_bps=200, to=pk(VEN))); say("ask", S, ask(k, 100 * D)); w.mine()
     check("12 royalty and venue fee both show", [(d["for"], d["amount"]) for d in w.item("royal4")["listing"]["dues"]] == [("royalty", str(5 * D)), ("venue", str(2 * D))])
     b = offer("bid", k, 60 * D, roy=(pk(C), 500)); w.mine(); t = accept(k, b, roy=(pk(C), 500)); cut = dict(t, outs=[dict(o) for o in t["outs"][:2]], ins=[dict(i) for i in t["ins"]]); cut["outs"][1]["value"] = 60 * D
     U.unlock(cut, 0, k["script"], S, U.sign64(k["script"], S, U.digest("doge", cut, 0, k, U.ALL)), U.ALL); refused("12 a bid's royalty can't be cut out", cut, "script-verify", "mandatory")
     send("bid with royalty accepted", t); w.mine(); check("12 the bid sale paid it", last("royal4")[0]["dues"][0]["paid"] == str(3 * D) and not w.item("royal4")["unpaid"])
-    w.ix.collections["cats"]["members"].add("good"); w.born += [dict(id="junk", txid=None, vout=0, offset=0)]
-    z = coin(S); t = send("setup", tx([(z, S)], [U.tx_out(D // 10, pk(S)), U.tx_out(z["value"] - D // 10 - FEE, pk(S))])); w.born[-1]["txid"] = txid(t); w.born.append(dict(id="good", txid=txid(t), vout=0, offset=5000)); w.mine()
-    say("ask", S, ask(c(t), 100 * D)); w.mine(); q = w.item("junk")["listing"]; check("12 a junk item in front hides no royalty", q["also_on_coin"] == ["good"] and q["dues"][0]["amount"] == str(5 * D))
+    k1, k2, z = give("junk", mine=False), give("good", royal=True), coin(S)
+    t = send("two items on one coin", tx([(k1, S), (k2, S), (z, S)], [U.tx_out(D // 5, pk(S)), U.tx_out(z["value"] - FEE, pk(S))])); w.mine()
+    say("ask", S, ask(c(t), 100 * D)); w.mine(); q = w.item("junk")["listing"]; check("12 a junk item in front hides no royalty", q["also_on_coin"] == [w.ids["good"]] and q["dues"][0]["amount"] == str(5 * D))
 
     print("\nRound 5: exclusive listings")
     def held(name, days):
         x = dict(seller=U.pub(S), agent=U.pub(A), until=w.height + days, fee_bps=250); terms = U.decode(*V.body(U.encode(U.EXCLUSIVE, **x)))
-        k = give(name); z = coin(S); home = U.exclusive_scripts("doge", terms)[0]
+        k = give(name, royal=name == "excl1"); z = coin(S); home = U.exclusive_scripts("doge", terms)[0]
         t = send("into an exclusive listing", tx([(k, S), (z, S)], [U.tx_out(k["value"], home), U.tx_out(z["value"] - FEE, pk(S))])); say("exclusive terms", S, U.encode(U.EXCLUSIVE, **x)); w.mine(); return c(t), terms
     k, x = held("excl1", 40); say("ask", S, ask(k, 100 * D, x=x)); w.mine(); q = w.item("excl1")["listing"]
     check("13 listed in public, with both fees", [d["for"] for d in q["dues"]] == ["royalty", "agent"] and q["exclusive"]["until"] == x["until"])
@@ -252,9 +300,16 @@ def run():
     print("\nTaking blocks back")
     a, tip = w.ix.digest(), w.height
     events = json.dumps(w.ix.events, default=str); hashes = [rpc("getblockhash", tip - n) for n in range(29, -1, -1)]
-    for _ in hashes: w.ix.undo()
+    for _ in hashes: w.ix.undo(); w.plain.undo()
     for h in hashes: w.read(h)
     check("30 blocks undone and read again: the same index", w.ix.digest() == a and json.dumps(w.ix.events, default=str) == events)
+
+    if OTHER:       # the same for the other index, by the node itself: 12 blocks replaced by 13 others that hold the same transactions
+        rpc("invalidateblock", hashes[-12])
+        for ix in (w.ix, w.plain):
+            while ix.height > tip - 12: ix.undo()
+        w.mine(13); check("12 blocks replaced: both follow", not w.apart)
+        check(f"the other index gave the same {w.same} answers", not w.apart, f"different: {sorted(set(w.apart))[:12]}" if w.apart else "")
 
 
 if __name__ == "__main__": sys.exit(main())
