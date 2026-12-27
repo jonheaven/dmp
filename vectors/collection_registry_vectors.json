@@ -1,19 +1,5 @@
 {
- "spec": "collection-registry.md (ÐMP spec revision 1.1)",
- "keys": {
-  "A": {
-   "secret": "0101010101010101010101010101010101010101010101010101010101010101",
-   "address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
-  },
-  "B": {
-   "secret": "0202020202020202020202020202020202020202020202020202020202020202",
-   "address": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
-  },
-  "C": {
-   "secret": "0303030303030303030303030303030303030303030303030303030303030303",
-   "address": "DB7NZUwffx4NMgCDnmAgVeh8fKBrWwg6f4"
-  }
- },
+ "spec": "collection-registry.md (UMP draft)",
  "constants": {
   "max_chunk_bytes": 32768,
   "max_chunks": 256,
@@ -64,7 +50,7 @@
     "ok": true,
     "count": 1
    },
-   "body_hex": "7b2270223a2022646d70222c20226f70223a2022636f6c6c656374696f6e2d6368756e6b222c2022696473223a205b22616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616930225d7d"
+   "body_hex": "7b2270223a2022756d70222c20226f70223a2022636f6c6c656374696f6e2d6368756e6b222c2022696473223a205b22616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616930225d7d"
   },
   {
    "name": "CRLF",
@@ -133,22 +119,17 @@
  ],
  "manifest": [
   {
-   "name": "valid committed manifest",
+   "name": "approved by its creator",
    "manifest": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection",
-    "chain": "dogecoin",
+    "chain": "doge",
     "slug": "registry-test-dogs",
     "name": "Registry Test Dögs",
     "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "royalty_bps": "500",
-    "type": "fixed",
-    "supply": "150",
-    "supply_locked": true,
     "criteria": {
-     "mode": "explicit",
      "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
      "members_count": "150",
      "members_chunks": [
@@ -160,68 +141,26 @@
     "description": "Test vector. Not a real collection.",
     "links": {
      "website": "https://doginals.lol"
-    },
-    "ts": 1795000000,
-    "sig": "II0XzoSqB3wJwAHEQP6Wl94Y1QGAWCAoI30WqrKw1WvgeuTJGv5WFZT/iVWysp4jIThKxMEXzuX7Zlhn3tksfyc="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"creator_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"criteria\":{\"members_chunks\":[\"03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0\",\"06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0\",\"a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0\"],\"members_count\":\"150\",\"members_root\":\"b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42\",\"mode\":\"explicit\"},\"description\":\"Test vector. Not a real collection.\",\"links\":{\"website\":\"https://doginals.lol\"},\"name\":\"Registry Test Dögs\",\"op\":\"collection\",\"p\":\"dmp\",\"royalty_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"royalty_bps\":\"500\",\"slug\":\"registry-test-dogs\",\"supply\":\"150\",\"supply_locked\":true,\"ts\":1795000000,\"type\":\"fixed\",\"v\":\"1.0\"}",
+   "chain": "doge",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect_errors": []
   },
   {
-   "name": "count edited after signing",
+   "name": "approved by somebody else too",
    "manifest": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection",
-    "chain": "dogecoin",
+    "chain": "doge",
     "slug": "registry-test-dogs",
     "name": "Registry Test Dögs",
     "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "royalty_bps": "500",
-    "type": "fixed",
-    "supply": "150",
-    "supply_locked": true,
     "criteria": {
-     "mode": "explicit",
-     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
-     "members_count": "149",
-     "members_chunks": [
-      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
-      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
-      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
-     ]
-    },
-    "description": "Test vector. Not a real collection.",
-    "links": {
-     "website": "https://doginals.lol"
-    },
-    "ts": 1795000000,
-    "sig": "II0XzoSqB3wJwAHEQP6Wl94Y1QGAWCAoI30WqrKw1WvgeuTJGv5WFZT/iVWysp4jIThKxMEXzuX7Zlhn3tksfyc="
-   },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"creator_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"criteria\":{\"members_chunks\":[\"03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0\",\"06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0\",\"a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0\"],\"members_count\":\"149\",\"members_root\":\"b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42\",\"mode\":\"explicit\"},\"description\":\"Test vector. Not a real collection.\",\"links\":{\"website\":\"https://doginals.lol\"},\"name\":\"Registry Test Dögs\",\"op\":\"collection\",\"p\":\"dmp\",\"royalty_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"royalty_bps\":\"500\",\"slug\":\"registry-test-dogs\",\"supply\":\"150\",\"supply_locked\":true,\"ts\":1795000000,\"type\":\"fixed\",\"v\":\"1.0\"}",
-   "expect_errors": [
-    "supply_mismatch",
-    "bad_sig"
-   ]
-  },
-  {
-   "name": "inline list next to a root",
-   "manifest": {
-    "p": "dmp",
-    "v": "1.0",
-    "op": "collection",
-    "chain": "dogecoin",
-    "slug": "registry-test-dogs",
-    "name": "Registry Test Dögs",
-    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
-    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
-    "royalty_bps": "500",
-    "type": "fixed",
-    "supply": "150",
-    "supply_locked": true,
-    "criteria": {
-     "mode": "explicit",
      "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
      "members_count": "150",
      "members_chunks": [
@@ -233,18 +172,202 @@
     "description": "Test vector. Not a real collection.",
     "links": {
      "website": "https://doginals.lol"
-    },
-    "ts": 1795000000,
-    "sig": "IA1X9IePwzQ9FhqScyLnCWX7NLKI1DMcbRmKbOxTOOsvdVmk9qXyrln4EBMbbcswmd52ugXtA8Iy60ebmgju0+I=",
-    "signed_list": {
-     "inscription_ids": [
-      "e24a3c6d477d0e59448a87f95bba0e73851ad693f06d4894e4335956428dab42i0"
-     ]
     }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"creator_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"criteria\":{\"members_chunks\":[\"03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0\",\"06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0\",\"a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0\"],\"members_count\":\"150\",\"members_root\":\"b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42\",\"mode\":\"explicit\"},\"description\":\"Test vector. Not a real collection.\",\"links\":{\"website\":\"https://doginals.lol\"},\"name\":\"Registry Test Dögs\",\"op\":\"collection\",\"p\":\"dmp\",\"royalty_address\":\"DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et\",\"royalty_bps\":\"500\",\"signed_list\":{\"inscription_ids\":[\"e24a3c6d477d0e59448a87f95bba0e73851ad693f06d4894e4335956428dab42i0\"]},\"slug\":\"registry-test-dogs\",\"supply\":\"150\",\"supply_locked\":true,\"ts\":1795000000,\"type\":\"fixed\",\"v\":\"1.0\"}",
+   "chain": "doge",
+   "approved_by": [
+    "DB7NZUwffx4NMgCDnmAgVeh8fKBrWwg6f4",
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": []
+  },
+  {
+   "name": "not approved yet",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [],
    "expect_errors": [
-    "inline_list_with_root"
+    "not_approved"
+   ]
+  },
+  {
+   "name": "approved only by somebody else",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+   ],
+   "expect_errors": [
+    "not_approved"
+   ]
+  },
+  {
+   "name": "inscribed on another chain than it names",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "btc",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": [
+    "wrong_chain"
+   ]
+  },
+  {
+   "name": "ÐMP's tag",
+   "manifest": {
+    "p": "dmp",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": [
+    "not_a_collection"
+   ]
+  },
+  {
+   "name": "royalty over 25%",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "2501",
+    "criteria": {
+     "members_root": "b25815db2b0adaad934b091e98b61ef72f60296682567265dce27123777d9a42",
+     "members_count": "150",
+     "members_chunks": [
+      "03be8e8f894ab7c69503555c972e87c8f8428a583a7fa175d00555ee2820d129i0",
+      "06a2505336574470d2451600b3615d2a6e7f1c13b99808bead0e4155b735425bi0",
+      "a3fb9de91a894fbf207237be180066dcaa75f85c3418e878a477018fcde8ab11i0"
+     ]
+    },
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": [
+    "bad_royalty"
+   ]
+  },
+  {
+   "name": "no list",
+   "manifest": {
+    "p": "ump",
+    "op": "collection",
+    "chain": "doge",
+    "slug": "registry-test-dogs",
+    "name": "Registry Test Dögs",
+    "creator_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_address": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "royalty_bps": "500",
+    "description": "Test vector. Not a real collection.",
+    "links": {
+     "website": "https://doginals.lol"
+    }
+   },
+   "chain": "doge",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect_errors": [
+    "bad_members_root",
+    "bad_members_count",
+    "bad_members_chunks"
    ]
   }
  ],
@@ -1002,24 +1125,72 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {
      "description": "Now with docs"
-    },
-    "ts": 1795000100,
-    "sig": "IPwSUYvcJFttgkjV3tKfakmrd3N4YQfdCzj+DktrVbsGErszsNy1OwTqCXRGJ1JWbs/J6WO7UPXTDNQd1xZ5VKk="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"description\":\"Now with docs\"},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": true,
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "retired": false
+   }
+  },
+  {
+   "name": "not approved",
+   "state": {
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "retired": false
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "doge",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {
+     "description": "Now with docs"
+    }
+   },
+   "approved_by": [],
+   "expect": {
+    "accepted": false,
+    "reason": "not_approved"
+   }
+  },
+  {
+   "name": "approved by somebody else",
+   "state": {
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "retired": false
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "doge",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {
+     "description": "Now with docs"
+    }
+   },
+   "approved_by": [
+    "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+   ],
+   "expect": {
+    "accepted": false,
+    "reason": "not_approved"
    }
   },
   {
@@ -1031,51 +1202,21 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "4444444444444444444444444444444444444444444444444444444444444444i0",
     "patch": {
      "description": "Now with docs"
-    },
-    "ts": 1795000100,
-    "sig": "H68WR6hImBqcGG41o5OaesWfplmPMS+5/5t9dWi6RskVHhQOHUb2xNV9HJ4o9GbaZSCc4hi4y4hT7z/Y030AtKs="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"description\":\"Now with docs\"},\"supersedes\":\"4444444444444444444444444444444444444444444444444444444444444444i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": false,
     "reason": "stale_supersedes"
-   }
-  },
-  {
-   "name": "signed by someone else",
-   "state": {
-    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
-    "retired": false
-   },
-   "update": {
-    "p": "dmp",
-    "v": "1.0",
-    "op": "collection-update",
-    "chain": "dogecoin",
-    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "patch": {
-     "description": "Now with docs"
-    },
-    "ts": 1795000100,
-    "sig": "IGhwkDKtcRbnivD1anKUFbyj4kxZw4WQXRJtqs4LEYh/f0eMUuAqGaPu9Oe8UW7mq7z7TZ2mDjUBAB+OQxxlB/M="
-   },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"description\":\"Now with docs\"},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
-   "expect": {
-    "accepted": false,
-    "reason": "bad_sig"
    }
   },
   {
@@ -1087,27 +1228,25 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {
      "slug": "other"
-    },
-    "ts": 1795000100,
-    "sig": "IJUCiCfb9tbBlQur6IGbY2DxlpzoX6PwtBNAyONjMOczJqwqgx2k08HAd3RYUEdSmJhSvQk9L9oUva+LSVeMscQ="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"slug\":\"other\"},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": false,
     "reason": "immutable_key"
    }
   },
   {
-   "name": "handover signed by both keys",
+   "name": "handover approved by both",
    "state": {
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
@@ -1115,22 +1254,20 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {},
     "handover": {
-     "to": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq",
-     "sig": "IBEh5Cbpp3uh0xxaXmtcrWaON1tPWmV/P83azH5+IWH4BNbOfEFFCc93MpnVrWQq60KotQxPkVJ6p9yMDIb8VzA="
-    },
-    "ts": 1795000200,
-    "sig": "H9K83Wy71GDeusi75t+1qwnPEBnNBvOw4L87+t+mCBPEOLbIpk7ny98cwA4Io4lBHBe2HdobU+a2TBX/BEUlIvI="
+     "to": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"handover\":{\"to\":\"DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq\"},\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000200,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+   ],
    "expect": {
     "accepted": true,
     "signer": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq",
@@ -1138,7 +1275,7 @@
    }
   },
   {
-   "name": "handover the new key never signed",
+   "name": "handover the new address never approved",
    "state": {
     "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
@@ -1146,25 +1283,49 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {},
     "handover": {
-     "to": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq",
-     "sig": "IFYWRvF0qJRFRlLTyrKglk3r1o9xWhzpDXm6GyFWqaH6WzXDUVtGua4mkr2bzKjW+4vCJD6Py6Nll/sK+NrMf80="
-    },
-    "ts": 1795000200,
-    "sig": "H9K83Wy71GDeusi75t+1qwnPEBnNBvOw4L87+t+mCBPEOLbIpk7ny98cwA4Io4lBHBe2HdobU+a2TBX/BEUlIvI="
+     "to": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"handover\":{\"to\":\"DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq\"},\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000200,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": false,
-    "reason": "bad_handover_sig"
+    "reason": "handover_not_approved"
+   }
+  },
+  {
+   "name": "handover only the new address approved",
+   "state": {
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "retired": false
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "doge",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {},
+    "handover": {
+     "to": "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+    }
+   },
+   "approved_by": [
+    "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq"
+   ],
+   "expect": {
+    "accepted": false,
+    "reason": "not_approved"
    }
   },
   {
@@ -1176,24 +1337,48 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {
      "retired": true
-    },
-    "ts": 1795000100,
-    "sig": "H7AQe8TCqiM7yX4DIr2/sI49I7aZAlARTRGbp67xv43YL2bpEcTgM+lQbt1ctzxCvNowp+6TIej0bMFkI4rB43E="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"retired\":true},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": true,
     "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
     "retired": true
+   }
+  },
+  {
+   "name": "after retiring",
+   "state": {
+    "root_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "head": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "signer": "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et",
+    "retired": true
+   },
+   "update": {
+    "p": "ump",
+    "op": "collection-update",
+    "chain": "doge",
+    "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
+    "patch": {
+     "description": "Now with docs"
+    }
+   },
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
+   "expect": {
+    "accepted": false,
+    "reason": "retired"
    }
   },
   {
@@ -1205,23 +1390,21 @@
     "retired": false
    },
    "update": {
-    "p": "dmp",
-    "v": "1.0",
+    "p": "ump",
     "op": "collection-update",
-    "chain": "dogecoin",
+    "chain": "doge",
     "collection_id": "1111111111111111111111111111111111111111111111111111111111111111i0",
-    "update_of": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "supersedes": "1111111111111111111111111111111111111111111111111111111111111111i0",
     "patch": {
      "description": "Now with docs"
-    },
-    "ts": 1795000100,
-    "sig": "IPwSUYvcJFttgkjV3tKfakmrd3N4YQfdCzj+DktrVbsGErszsNy1OwTqCXRGJ1JWbs/J6WO7UPXTDNQd1xZ5VKk="
+    }
    },
-   "canonical_message": "{\"chain\":\"dogecoin\",\"collection_id\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"op\":\"collection-update\",\"p\":\"dmp\",\"patch\":{\"description\":\"Now with docs\"},\"supersedes\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"ts\":1795000100,\"update_of\":\"1111111111111111111111111111111111111111111111111111111111111111i0\",\"v\":\"1.0\"}",
+   "approved_by": [
+    "DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et"
+   ],
    "expect": {
     "accepted": false,
-    "reason": "bad_sig"
+    "reason": "not_approved"
    }
   }
  ],

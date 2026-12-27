@@ -1,10 +1,10 @@
 # UMP: UTXO Marketplace Protocol (draft)
 
-One open order book for inscriptions, on every chain that works like Bitcoin. Created by Jon Heaven, started as
-[ÐMP](README.md) on Dogecoin.
+One open order book for inscriptions, on every chain that works like Bitcoin. It is Jon Heaven's
+[ÐMP](archive/README.md), which was for Dogecoin only, adapted to the whole family.
 
-**Status:** draft, 2026-12-26. "UMP" is a working name. Nothing here is live yet, and no market or index reads it. ÐMP's
-Dogecoin orders (version 1) are not changed.
+**Status:** draft, 2026-12-26. Nothing here is live yet, and no market or index reads it. It takes
+the place of ÐMP on Dogecoin too; ÐMP's own orders (version 1) are not UMP orders.
 
 **In short.** A seller signs "this coin in, this much paid to me" and puts the signature on the chain in one 80-byte
 OP_RETURN. Anybody can read it, check it, and finish the sale. There is no company, server, token or contract in the middle.
@@ -45,8 +45,12 @@ new protocol.
 Test networks: Dogecoin, Bitcoin testnet4, Litecoin testnet4, Pepecoin, DigiByte, ARCADE, and the Pepecoin and Litecoin
 regtests.
 
-Where an inscription is, is decided by that chain's inscription rules, and it moves by first in, first out
-([compact-orders.md §8.1](compact-orders.md)). UMP adds nothing to either. An item at any other kind of address (wrapped
+**Where an item is.** The chain's inscription rules say where it first is: an output, and an offset in its value. From there it moves first in, first
+out. If the coin is input `i` and the item at offset `o` in it, then `x = (values of inputs 0 to i−1) + o`, and it lands in the first output where the
+values of all outputs up to and including it are more than `x`. Outputs of value 0 hold nothing. If there is none, it went to the miner and is no longer
+followed here. Several items on one coin move each by its own offset. An index that is missing an input's value MUST stop, not guess.
+
+An item at any other kind of address (wrapped
 SegWit, multisig) is moved to one of these first.
 
 There are no starting heights. An order counts from the first block on, because nothing but a real signature makes one.
@@ -67,6 +71,7 @@ that breaks a rule below is **void**: it is skipped and changes nothing.
 | 4 | Exclusive terms | `seller key 33 · agent key 33 · until 4 · fee_bps 2` |
 | 5 | Venue fee | `ref 6 · vout 1 · fee_bps 2 · address kind 1 · hash 20 or 32` |
 | 6 | Unpaid fee | `sale txid 32 · input 2` |
+| 7 | Approval | `inscription's txid 32 · index 2` |
 
 Numbers are little endian. `ref` is the first 6 bytes of the item's coin's txid as transactions write it, `vout` its
 output. The order is for the coin with that start that holds an item and for which the signature verifies; the signature
@@ -86,8 +91,9 @@ the BIP340 signature by the output key. The kind of address says which, so nothi
 
 ### 3.4 Orders without a signature
 
-Kinds 3 and 5 speak for the item's owner. They count only if the transaction's **input 0** spent a coin with exactly the item's script and
-signed with SIGHASH_ALL (`01`, or a 64-byte Taproot signature). The network has then already checked who sent them.
+Kinds 3 and 5 speak for the item's owner, and kind 7 for a creator ([collection-registry.md §5](collection-registry.md#5-approval)). Kinds 3 and 5 count only if the transaction's **input 0** spent a coin with exactly the item's script and
+signed with SIGHASH_ALL (`01`, or a 64-byte Taproot signature). The network has then already checked who sent them. Kind 7 counts
+for whoever sent it that way. For all of them, a coin that is P2PKH shows exactly `<signature> <33-byte key>`.
 
 ## 4. What is signed
 
@@ -103,8 +109,8 @@ The seller signs input `k` (the item's coin) and output `k` (`net` to `pay_to`, 
 
 - **`slot`.** The original signature hash covers `k`, so P2PKH and P2SH write it: 1 to 255, normally 1. SegWit and Taproot don't cover it: `slot`
   is 0 there, and the sale may use any input.
-- **`lock`.** 0, or the low 16 bits of the block from which the ask can be filled, within 32,768 of the carrier's
-  ([compact-orders.md §20.3](compact-orders.md)). It is the transaction's locktime, with sequence `fffffffe`; else locktime 0 and sequence `ffffffff`.
+- **`lock`.** 0, or the low 16 bits of the block `L` from which the ask can be filled. With `H` the carrier's block and `B = max(0, H − 32768)`, `L` is the
+  one height from `B` to `B + 65535` with those low bits. The ask is shown from block `L`, and can be mined in the next. `L` is the transaction's locktime, with sequence `fffffffe`; else locktime 0 and sequence `ffffffff`.
   Several, each cheaper and later, make a falling price that nobody can fill early.
 - `net` is at least the chain's `min_output`.
 
@@ -136,10 +142,16 @@ the bid is no longer valid. The owner accepts by signing input 0 with `01`. A bi
 it verifies. One coin may back many bids; the first sale ends the rest. A sale in this shape counts whether or not
 the bid was on the chain.
 
-Auctions are ÐMP's ([compact-orders.md §20.8](compact-orders.md)) with these amounts: the end is the carrier's block plus `span`;
+**An auction** is a promise by the owner about the bids on a coin. It ends at the carrier's block plus `span`, which is at least 1;
 a bid counts if it was live when it came, in time, and at least `reserve`; a counted bid in the last `extend` blocks that beats the top by
 `max(⌈top × raise_bps / 10000⌉, raise_min, 1)` moves the end to `extend` blocks after itself; flag 1 allows accepting early. The first
 terms for a coin stand until it moves. `raise_bps` is at most 10,000.
+
+- **Which bids count** is settled when each one arrives and doesn't change later: live, by the end as it stands then, at least `reserve`, for the coin's full name.
+- **The winner** is the highest counted bid that is still live after the end; of two equal ones, the earlier. A bidder can withdraw by spending their coin, and the
+  next one leads.
+- **Nobody is forced.** The owner still has to sign the winning bid, and may sell or move the item instead. The chain decides the sale; an index only says
+  whether the owner kept the terms.
 
 **Miner fees.** A bid's fee is fixed when it is signed. On a chain where fees jump, bid coins should hold some extra, or
 the seller can speed the sale up by spending their output.
@@ -178,9 +190,8 @@ address, keep the script (**without it the item is lost**), show `until` as a da
 ## 8. Royalties and venue fees
 
 - **Royalty**: the address and `royalty_bps` (at most 2,500) of the item's **verified** collection
-  ([collection-registry.md](collection-registry.md)). One claimed by anybody else is never owed. ÐMP proves a creator with a Dogecoin
-  message; other chains have other message formats, so there a manifest counts as signed when one input of
-  the transaction that reveals it spent a coin of the creator's address with SIGHASH_ALL.
+  ([collection-registry.md](collection-registry.md)). One claimed by anybody else is never owed. The creator
+  approves it with a kind 7 order, the same way on every chain.
 - **Venue fee**: kind 5, set by the owner for one coin, at most 2,000 bps. The first stands until the coin moves. Not used on exclusive listings, which name their fee.
 
 Each is `⌊price × bps / 10000⌋`; an amount under the chain's `min_output` can't be sent and is not owed. **On an ask the buyer pays them on top of
@@ -234,11 +245,9 @@ never makes a sale invalid, never changes an owner, and adds no interest.
 
 ## 12. Open questions
 
-1. The name.
-2. ÐMP version 1 on Dogecoin: read both for good, or move once version 2 is live?
-3. Collections on other chains: is proof by input (§8) enough for ord's commit and reveal?
-4. A shared way to ask an agent for a signature. Without it, each agent invents one.
-5. Kotia's node: does it relay these? And who indexes inscriptions on Kotia and ARCADE?
+1. A shared way to ask an agent for a signature. Without it, each agent invents one.
+2. Kotia's node: does it relay these? And who indexes inscriptions on Kotia and ARCADE?
+3. Public mints: ÐMP had a draft for them ([archive/drop-rules.md](archive/drop-rules.md)). Worth bringing over?
 
 ## 13. Where it comes from
 

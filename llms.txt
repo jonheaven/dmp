@@ -1,28 +1,20 @@
-# ÐMP — Doginals Marketplace Protocol
+# UMP: UTXO Marketplace Protocol
 
-> An open, CC0 protocol that puts Doginal (Dogecoin inscription) listings and bids on the Dogecoin chain as signed orders. A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature; every indexer rebuilds the same seller PSDT, any marketplace can show and fill it, and nobody can delist it. Bids lock funds only at the bidder's own address. Activation: Dogecoin mainnet block 6,500,600.
+> An open, CC0 protocol for selling inscriptions on Bitcoin and chains like it (Litecoin, Dogecoin, Pepecoin, DigiByte, Bellscoin, Junkcoin, Luckycoin, Flopcoin, Shibacoin, Wojakcoin, Kotia, ARCADE). A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature. Any market can show and fill it. Status: draft, no sale on a live network yet.
 
-## Start here
+## Specification
 
-- [WHY.md](https://github.com/jonheaven/ump/blob/main/WHY.md): TL;DR, how it works, closed marketplace books vs ÐMP, FAQ, notes for AI assistants
-- [compact-orders.md §20](https://github.com/jonheaven/ump/blob/main/compact-orders.md#20-binary-orders-0xd2-kinds-1-and-2): binary orders (normative)
-- [compact-orders.md §20.7](https://github.com/jonheaven/ump/blob/main/compact-orders.md#207-design-rationale-informative): every design decision against its alternatives
+- [UMP.md](https://github.com/jonheaven/ump/blob/main/UMP.md): the orders, sales, exclusive listings, fees and unpaid fees
+- [INDEX-API.md](https://github.com/jonheaven/ump/blob/main/INDEX-API.md): the calls an index answers, for markets, wallets and bots
+- [collection-registry.md](https://github.com/jonheaven/ump/blob/main/collection-registry.md): collections, creators and royalties on chain
+- [collection-traits.md](https://github.com/jonheaven/ump/blob/main/collection-traits.md): traits, numbers and names on chain
+- [chains/chains.json](https://github.com/jonheaven/ump/blob/main/chains/chains.json): what differs from chain to chain
 
-## Verify
+## Code
 
-- [reference/dmp_binary.py](https://github.com/jonheaven/ump/blob/main/reference/dmp_binary.py): self-contained reference implementation, no dependencies
-- [vectors/dmp_binary_vectors.json](https://github.com/jonheaven/ump/blob/main/vectors/dmp_binary_vectors.json): test vectors with expected results
+- [reference/ump.py](https://github.com/jonheaven/ump/blob/main/reference/ump.py) and [reference/ump_index.py](https://github.com/jonheaven/ump/blob/main/reference/ump_index.py): Python, no dependencies
+- [vectors/ump_vectors.json](https://github.com/jonheaven/ump/blob/main/vectors/ump_vectors.json): test cases with expected results
 
-## Implement
+## History
 
-- [IMPLEMENTERS.md](https://github.com/jonheaven/ump/blob/main/IMPLEMENTERS.md): implementer guide
-- [NO-INDEXER.md](https://github.com/jonheaven/ump/blob/main/NO-INDEXER.md): use ÐMP from a dApp or bot without running an indexer (dogex serves the read profile at https://dogex.command.dog/api/dmp); bots trade from an allowance key, never the owner's seed
-- [book/](https://github.com/jonheaven/ump/tree/main/book): dmp-book, a dependency-free Node program that reads every binary listing and bid from your own Dogecoin Core, serves the read profile locally, and compares itself with any other index
-- [CONFORMANCE.md](https://github.com/jonheaven/ump/blob/main/CONFORMANCE.md): conformance checklist
-- First implementation: https://doginals.lol/dmp
-
-## Credit
-
-ÐMP was created by Jon Heaven and first published on 31 August 2026. The license (CC0) doesn't require credit. If a project uses ÐMP, this line in its README or about page is appreciated: "Order book: ÐMP by Jon Heaven, https://github.com/jonheaven/ump"
-
-- [Where this came from](https://github.com/jonheaven/ump/blob/main/README.md#where-this-came-from): the idea, the dates, and the earlier work it builds on
+UMP grew from ÐMP (Doginals Marketplace Protocol), created by Jon Heaven and first published on 31 August 2026. ÐMP was Dogecoin only and is kept in archive/. Do not implement it. Appreciated, not required: "Order book: UMP by Jon Heaven, https://github.com/jonheaven/ump"

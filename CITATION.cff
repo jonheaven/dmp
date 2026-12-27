@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Credit is appreciated, not required (CC0 1.0)."
-title: "ÐMP: Doginals Marketplace Protocol"
-abstract: "An open order book for Doginals, kept on the Dogecoin chain."
+title: "UMP: UTXO Marketplace Protocol"
+abstract: "One open, on-chain order book for inscriptions on Bitcoin and chains like it. Grew from ÐMP (Dogecoin)."
 type: software
 authors:
   - given-names: Jon

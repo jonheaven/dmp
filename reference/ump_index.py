@@ -14,7 +14,7 @@ import ump as U
 KEEP = 100          # blocks that can be undone
 MOST_IDS, MOST_ROWS = 500, 500
 BASE = "/ump/v1/"
-STATE = ("coins", "at", "where", "names", "asks", "bids", "venue", "auctions", "exclusive", "owed", "events", "blocks", "refs")
+STATE = ("coins", "at", "where", "names", "asks", "bids", "venue", "auctions", "exclusive", "owed", "approvals", "events", "blocks", "refs")
 
 
 def txid(t): return U.sha256d(U.ser_tx(t, witness=False))
@@ -33,6 +33,7 @@ class Index:
         self.asks, self.bids, self.venue, self.auctions = {}, {}, {}, {}   # by coin
         self.exclusive = {}  # coin script -> terms
         self.owed = {}       # item -> [balances]
+        self.approvals = {}  # item -> [(height, script)]: who approved a manifest, for collection_registry.py
         self.events, self.blocks, self.undo_log = [], [], []
 
     # ── following the chain ──
@@ -207,6 +208,11 @@ class Index:
             else:
                 table[keys[0]] = dict(d, end=h + d["span"], counted=[], height=h, carrier=me)
                 self._event("auction", self.named(keys[0]), reserve=d["reserve"], end=h + d["span"], txid=shown(me))
+        elif kind == U.APPROVE:
+            who = U.sender(t, first) if first else None
+            if who and d["item"] in self.names:   # only something already on the chain can be approved
+                self.approvals.setdefault(d["item"], []).append((h, who))
+                self._event("approve", d["item"], by=who, txid=shown(me))
         elif kind == U.PAID:                      # the one who is owed may also let it go
             item, rows = self._balances(d)
             who = U.sender(t, first) if first else None

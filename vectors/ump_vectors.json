@@ -4196,6 +4196,7 @@
    "left after paying half": "2000000",
    "somebody else can't let it go": "2000000",
    "left after the creator let it go": "0",
+   "approved by": true,
    "auction": [
     1,
     "30000000",
@@ -4273,6 +4274,7 @@
    "left after paying half": "10920",
    "somebody else can't let it go": "10920",
    "left after the creator let it go": "0",
+   "approved by": true,
    "auction": [
     1,
     "163800",
@@ -4350,6 +4352,7 @@
    "left after paying half": "20000000",
    "somebody else can't let it go": "20000000",
    "left after the creator let it go": "0",
+   "approved by": true,
    "auction": [
     1,
     "300000000",
@@ -4427,6 +4430,7 @@
    "left after paying half": "20000000",
    "somebody else can't let it go": "20000000",
    "left after the creator let it go": "0",
+   "approved by": true,
    "auction": [
     1,
     "300000000",
@@ -4491,6 +4495,7 @@
    "left after paying half": "20000000",
    "somebody else can't let it go": "20000000",
    "left after the creator let it go": "0",
+   "approved by": true,
    "auction": [
     1,
     "300000000",
