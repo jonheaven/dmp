@@ -157,11 +157,12 @@ it verifies. One coin may back many bids; the first sale ends the rest. A sale i
 the bid was on the chain.
 
 **An auction** is a promise by the owner about the bids on a coin. It ends at the carrier's block plus `span`, which is at least 1;
-a bid counts if it was live when it came, in time, and at least `reserve`; a counted bid in the last `extend` blocks that beats the top by
+a bid counts if it verified when it came, in time, and at least `reserve`; a counted bid in the last `extend` blocks that beats the top by
 `max(⌈top × raise_bps / 10000⌉, raise_min, 1)` moves the end to `extend` blocks after itself; flag 1 allows accepting early. The first
 terms for a coin stand until it moves. `raise_bps` is at most 10,000.
 
-- **Which bids count** is settled when each one arrives and doesn't change later: live, by the end as it stands then, at least `reserve`, for the coin's full name.
+- **Which bids count** is settled when each one arrives and doesn't change later: it verifies, by the end as it stands then, at least `reserve`, for the coin's full name.
+  Whether its coin is still unspent isn't asked here (an index would need every coin of the chain to know), only when a winner is named.
 - **The winner** is the highest counted bid that is still live after the end; of two equal ones, the earlier. A bidder can withdraw by spending their coin, and the
   next one leads.
 - **Nobody is forced.** The owner still has to sign the winning bid, and may sell or move the item instead. The chain decides the sale; an index only says
