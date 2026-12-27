@@ -1,5 +1,7 @@
 # UMP: UTXO Marketplace Protocol
 
+**Created by Jon Heaven. Born on Dogecoin, and being proven there first. Open to every chain like it.**
+
 **The same open market for inscriptions, on each chain that works like Bitcoin.** A listing is 80 bytes on the chain itself, signed by the seller. Every market
 can show it, anybody can fill it, and nobody can take it down.
 
