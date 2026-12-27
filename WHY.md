@@ -179,6 +179,11 @@ real sales are happening.
 
 ## The project
 
+### Why a start height?
+
+So that the rules can still be fixed while people test, with no early orders left over that mean something else later. Everybody's book also starts empty at the same block, and
+ÐMP ends there. **The cost:** nobody can list on Dogecoin before it. Other chains have none yet, because a date without a wallet and an index means nothing.
+
 ### Why drop ÐMP instead of supporting both?
 
 Nobody but its authors and testers used it. Two formats for one job would have to be explained and tested for ever. It is kept in [archive/](archive/README.md).

@@ -4,7 +4,7 @@ One open order book format for inscriptions, for every chain that works like Bit
 chain, in that chain's coin: UMP is not a bridge or a swap. It is Jon Heaven's
 [ÐMP](archive/README.md), which was for Dogecoin only, adapted to the whole family.
 
-**Status:** draft, 2026-12-26. Nothing here is live yet, and no market or index reads it. It takes
+**Status:** draft, 2026-12-26. Nothing here is live yet: on Dogecoin it starts at block 6,569,420 (§2). It takes
 the place of ÐMP on Dogecoin too; ÐMP's own orders (version 1) are not UMP orders.
 
 **In short.** A seller signs "this coin in, this much paid to me" and puts the signature on the chain in one 80-byte
@@ -56,7 +56,16 @@ followed here. Several items on one coin move each by its own offset. An index t
 An item at any other kind of address (wrapped
 SegWit, multisig) is moved to one of these first.
 
-There are no starting heights. An order counts from the first block on, because nothing but a real signature makes one.
+**When it starts.** `starts` in chains.json is the first block whose orders count. An order in an earlier block never counts, also not later: send it again.
+
+| | Starts at block |
+| --- | --- |
+| Dogecoin | **6,569,420**, about 2 February 2027 |
+| Test networks | 0: try it now |
+| The others | not set. Whoever brings UMP to a chain proposes a height once a wallet and an index there are ready |
+
+Until a chain's height is reached, its rules can still change. A height can be moved later if testing isn't done, never earlier, and not once it has passed.
+A start height decides what an index shows. It can't stop a signature: from the moment it is public, anybody can use it (§10).
 
 ## 3. Orders
 
@@ -195,6 +204,8 @@ address, keep the script (**without it the item is lost**), show `until` as a da
 - **Royalty**: the address and `royalty_bps` (at most 2,500) of the item's **verified** collection
   ([collection-registry.md](collection-registry.md)). One claimed by anybody else is never owed. The creator
   approves it with a kind 7 order, the same way on every chain.
+- **Several items on one coin**: the royalty is that of the item with the highest `royalty_bps`, the first in the order of §3.1 if equal, and what is left unpaid belongs to that item. A
+  worthless item in front of a good one hides nothing.
 - **Venue fee**: kind 5, set by the owner for one coin, at most 2,000 bps. The first stands until the coin moves. Not used on exclusive listings, which name their fee.
 
 Each is `⌊price × bps / 10000⌋`; an amount under the chain's `min_output` can't be sent and is not owed. **On an ask the buyer pays them on top of
@@ -219,7 +230,7 @@ transaction is itself a sale, its own fees are counted first. So a market can ad
 
 **It is let go** when a kind 6 order comes from the address that is owed (§3.4).
 
-**What an index must do:** keep balances through every later sale and move, undo them with their block, and give them with every
+**What an index must do:** keep balances through every later sale and move, undo them with their block, and give those of every item on the coin with its
 listing.
 
 **What a market must do:** show the balance *before* anybody buys, saying which sale left it. A later owner may have done nothing wrong.
@@ -244,13 +255,25 @@ never makes a sale invalid, never changes an owner, and adds no interest.
 - `tools/ump-consensus` ran **374 signed transactions on 21 networks**, all with the expected result: listings, timed listings, bids and
   exclusive listings for each kind of address, and attempts to cheat each one. 18 of them are judged by Bitcoin Core's consensus library with that chain's rules, the two ARCADE networks by
   ARCADE's own script code. Kotia's 6 are checked by ARCADE's wallet code only, which is not Kotia's node.
+- `tools/fuzz_index.py`: the index was fed 886 blocks of random and hostile transactions on Dogecoin, Bitcoin, Litecoin and Luckycoin: no crash, and taking blocks back and applying them again gave the same state.
 - Not done: a sale on any live network, relay rules of each chain's nodes, a second index written by somebody else.
 
-## 12. Open questions
+## 12. What still needs work
 
-1. A shared way to ask an agent for a signature. Without it, each agent invents one.
-2. Kotia's node: does it relay these? And who indexes inscriptions on Kotia and ARCADE?
-3. Public mints: ÐMP had a draft for them ([archive/drop-rules.md](archive/drop-rules.md)). Worth bringing over?
+Before block 6,569,420, in this order. Done means shown with a transaction, a test or a second program, not only written down.
+
+| | What | Where it stands |
+| --- | --- | --- |
+| 1 | **A real sale**: ask, fill, bid, exclusive listing, unpaid fee paid | Signatures checked by node code. Nothing sent to a network |
+| 2 | **What nodes relay**, not only accept in a block: fees, sizes, dust, the exclusive script | Not tested. Needs each chain's own node |
+| 3 | **Collections joined to the index** | The approval, the rules and the royalty are tested apart. The index is still *given* the verified collections; it must work them out from the blocks |
+| 4 | **A second index by somebody else**, compared by `digest` at each block | None. Until then a wrong reading of this text could go unseen |
+| 5 | **A wallet** that signs asks, checks everything on the coin, and warns about old signatures | None |
+| 6 | **Asking an agent to sign** an exclusive sale | No shared way yet. Each agent would invent one |
+| 7 | **A review by an outsider** who knows Bitcoin scripts | None. So far: the author's side, and automatic reviews |
+| 8 | **An index that can run for years**: a database, fast lookups, limits on spam | The one here keeps everything in memory |
+
+Can wait: Kotia's node and who indexes inscriptions on Kotia and ARCADE; public mints ([ÐMP had a draft](archive/drop-rules.md)); traits, which don't affect a sale.
 
 ## 13. Where it comes from
 

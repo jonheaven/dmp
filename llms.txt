@@ -1,6 +1,6 @@
 # UMP: UTXO Marketplace Protocol
 
-> An open, CC0 protocol for selling inscriptions on Bitcoin and chains like it (Litecoin, Dogecoin, Pepecoin, DigiByte, Bellscoin, Junkcoin, Luckycoin, Flopcoin, Shibacoin, Wojakcoin, Kotia, ARCADE). A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature. Any market can show and fill it. Each sale stays on one chain, paid in that chain's coin; UMP is not a bridge. Status: draft, no sale on a live network yet.
+> An open, CC0 protocol for selling inscriptions on Bitcoin and chains like it (Litecoin, Dogecoin, Pepecoin, DigiByte, Bellscoin, Junkcoin, Luckycoin, Flopcoin, Shibacoin, Wojakcoin, Kotia, ARCADE). A listing is one 80-byte OP_RETURN holding the seller's SIGHASH_SINGLE|ANYONECANPAY signature. Any market can show and fill it. Each sale stays on one chain, paid in that chain's coin; UMP is not a bridge. Status: draft, no sale on a live network yet. Starts on Dogecoin at block 6,569,420; test networks are open.
 
 ## Specification
 

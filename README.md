@@ -9,7 +9,7 @@ UMP is [ÐMP](archive/README.md), Jon Heaven's Doginals Marketplace Protocol, ad
 Bellscoin, Junkcoin, Luckycoin, Flopcoin, Shibacoin, Wojakcoin, Kotia and ARCADE.
 
 > **Status: draft.** Tested with 374 signed sales and cheating attempts on 21 networks ([how](UMP.md#11-how-it-was-checked)), but no sale on a live network
-> yet. Try it on a test network first.
+> yet. On Dogecoin it starts at block **6,569,420**, about 2 February 2027. Test networks are open now.
 
 ## How a sale works
 

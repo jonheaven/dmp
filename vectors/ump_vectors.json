@@ -108,6 +108,78 @@
    "void: seller is the agent"
   ]
  ],
+ "start": {
+  "orders_at": [
+   1002,
+   1003
+  ],
+  "price_after_each": [
+   [
+    1002,
+    [
+     "1000000000",
+     "1000000000"
+    ]
+   ],
+   [
+    1003,
+    [
+     null,
+     "2000000000"
+    ]
+   ],
+   [
+    1004,
+    [
+     null,
+     null
+    ]
+   ]
+  ],
+  "starts": {
+   "doge": 6569420,
+   "btc": null,
+   "ltc": null,
+   "pep": null,
+   "dgb": null,
+   "bel": null,
+   "jkc": null,
+   "lky": null,
+   "flop": null,
+   "shic": null,
+   "wjk": null,
+   "kot": null,
+   "arc": null,
+   "dogetest": 0,
+   "btctest": 0,
+   "ltctest": 0,
+   "peptest": 0,
+   "dgbtest": 0,
+   "arctest": 0,
+   "pepregtest": 0,
+   "ltcregtest": 0
+  }
+ },
+ "bundle": {
+  "named": "junki0",
+  "also": [
+   "cat1i0"
+  ],
+  "dues": [
+   [
+    "royalty",
+    "50000000"
+   ]
+  ],
+  "unpaid_when_listed_again": [
+   [
+    "cat1i0",
+    "royalty",
+    "50000000"
+   ]
+  ],
+  "shown_with_unpaid_none": 0
+ },
  "chains": {
   "doge": {
    "orders": [
