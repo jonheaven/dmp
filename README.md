@@ -164,6 +164,7 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 | [CONFORMANCE.md](CONFORMANCE.md) | Conformance checklist |
 | [spec.md](spec.md) | ÐMP 1.0 protocol specification (all other ops) |
 | [collection-registry.md](collection-registry.md) | On-chain collection registry: committed member lists, verified vs community tiers, precedence, handover (spec revision 1.1) |
+| [collection-traits.md](collection-traits.md) | Draft: a collection's traits, numbers and names on chain, about 1 Ð for 10,000 pieces. Packs a marketplace's JSON and gives it back |
 | [drop-rules.md](drop-rules.md) | Draft registry 1.2: public mints written into the manifest (open/close heights, price, venue fee, supply, block-hash trait seed), enforced by indexers as membership |
 | [dogetag-offers.md](dogetag-offers.md) | Lightweight OP_RETURN offer signaling extension |
 | [implementation-guide.md](implementation-guide.md) | How to build a compliant indexer |

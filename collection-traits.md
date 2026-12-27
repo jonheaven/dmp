@@ -1,4 +1,4 @@
-# ÐMP Collection Traits (draft registry revision 1.3)
+# ÐMP Collection Traits (draft registry revision 1.4)
 
 **Status:** draft, not adopted, not implemented. Needs the owner's sign-off before any indexer
 reads it or any wallet writes it. **Activation:** a mainnet block height set at adoption (testnet and
@@ -19,6 +19,11 @@ on chain is fixed at a block, and any indexer can rebuild it and check it agains
 Venues use it for trait filters and counts ("86 Wizards"), holders by trait, rarity and trait
 floors. None of it changes who owns what.
 
+**In short, for a creator.** Your member list is on chain once (collection-registry.md). The traits go next to it as a
+short label list and one character per piece and trait, in plain text. For a real 10,000-piece collection that is 72 KB
+and about 1 Ð (§8). Nothing is inscribed again and no piece moves. `pack` in the reference code turns a marketplace's JSON file into
+the chunks, and `unpack` gives the JSON back, checked against the root (§9).
+
 ---
 
 ## 1. Why this, and not something else
@@ -35,12 +40,17 @@ after the last body chunk, in the final transaction's scriptSig, which holds abo
 gallery item is a 32-byte txid plus CBOR framing plus its traits (about 40 bytes before traits, and
 brotli does not shrink txids), so a gallery fits a few dozen pieces at best. A 10,000-piece
 collection would need hundreds of galleries, and wonky-ord, the indexer most Doginals venues run,
-skips trailing tags entirely. Galleries stay the right tool for small curated sets (§9). They cannot
+skips trailing tags entirely. Galleries stay the right tool for small curated sets (§9.1). They cannot
 carry a whole collection.
 
 **Why not inscribe the marketplace's JSON as-is?** Every marketplace has its own shape, and a copy of
 one would need its own parser forever. The table in §3 is one fixed shape with one root, so two
 indexers either agree byte for byte or one of them has a bug.
+
+**Why not compress it?** We measured. For the real 10,000-piece collection in §8, codes (§3.2) take 72 KB as text and
+34 KB deflated, which saves about 0.5 Ð once. Ids are the bulk of a registration and are random, so no compressor
+helps them. In return every reader would need the same decompressor and limits against bombs, and nobody could read a
+chunk by eye. Short codes do nearly all of the work, and a person can decode them with the chunk alone.
 
 ## 2. Terms and limits
 
@@ -53,9 +63,12 @@ Terms are as in collection-registry.md §1 (manifest, chunk, canonical id, H, po
 | Trait chunks per table (`traits_chunks`) | 1 to 256 |
 | Rows per table (`traits_count`) | 1 to 100,000 |
 | Rows per chunk | at least 1 |
-| Keys per chunk header | 1 to 64 |
+| Keys per chunk, `#` included | 1 to 64 |
 | Key | 1 to 64 bytes |
 | Value | 0 to 128 bytes (0 means "no value for this key") |
+| Labels per key in a code chunk | 1 to 4,095 |
+| Id chunks per table (`traits_ids`) | 1 to 256 |
+| Piece number (`#`) | 0 to 999,999,999 |
 | Chunk window | every chunk complete by block **H + 1440**, H being the block of the installing op |
 
 **Bytes.** A chunk body MUST be strict UTF-8 (RFC 3629: no overlong forms, no surrogates, nothing past
@@ -75,6 +88,12 @@ trimming. `Head` and `head` are two keys.
 
 A trait chunk is an ordinary Doginals inscription. Wallets SHOULD use
 `text/plain;charset=utf-8`; indexers MUST NOT reject a chunk for its content type.
+
+There are two forms. A body that starts with the bytes `#codes` is a **code chunk** (§3.2); any other is read as a
+**row chunk** (§3.1). Both say the same thing and give the same root, and one table may use both. Wallets SHOULD write
+code chunks. Row chunks suit a handful of pieces, or one that is meant to be read by itself.
+
+### 3.1 Row chunks
 
 ```
 #traits<TAB>Head<TAB>Fur<TAB>Eyes
@@ -107,6 +126,56 @@ rejects) or as an op (it is not JSON), and a member chunk has no `#traits` heade
 chunk, a trait chunk is a payload, not an op. Indexers MUST NOT treat it as an intent. The same chunk
 MAY be named by several tables.
 
+### 3.2 Code chunks
+
+A code chunk leaves the ids out. They are already on chain in member chunks (collection-registry.md §3), which the
+`traits` object names in `traits_ids` (§5). The **id list** is those chunks' ids, in the order `traits_ids` names the
+chunks and, inside each, in the order they are written. The first id is at position 0.
+
+```
+#codes<TAB>0
+#<TAB>1-3
+Head<TAB>Crown<TAB>Wizard
+201
+Fur<TAB>Black<TAB>Gold
+120
+```
+
+These three rows say: piece 1 has Head Wizard and Fur Black, piece 2 has Fur Gold and no Head, piece 3 has Head Crown and
+no Fur.
+
+Lines and fields are split as in §3.1. Then:
+
+- **Line 1**: `#codes`, then the position of the chunk's first row: canonical decimal, 0 to 99,999. Row *r* of the chunk
+  is the piece at that position plus *r*.
+- **An optional numbers line** (§3.3), only here.
+- **Two lines for each key.** The first is the key, then its labels: at least one, each 1 to 128 bytes, no two the same.
+  The second is the codes, one for each row.
+- **A code** is the label's place in that line, counted from 1; `0` means no value. It is written in base 64 with these
+  digits, first is 0 and last is 63: `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_`. With 63 labels or
+  fewer a code is **one** digit. With more, **every** code in that line is **two**, the larger place first.
+- At least one key or a numbers line. All of them have the same number of rows, at least one. Keys are unique, and none
+  but the numbers line is `#`.
+
+A code chunk is **malformed** when it breaks any of these rules or a limit of §2, has a code past the last label, a
+character that is not a digit, or an odd number of digits where codes take two. A label nobody uses is allowed.
+
+Each chunk carries its own labels, so any one can be decoded with nothing but the id list.
+
+**Order.** Publishers SHOULD write their member chunks in the order of the pieces' numbers and use the same chunks for
+`members_chunks`, where order does not matter, and `traits_ids`, where it does. **New pieces go at the end:** add an id
+chunk and a code chunk, and every older chunk stays as it is.
+
+### 3.3 Piece numbers
+
+The key `#` holds a piece's number, the 123 of "Doge #123". Its value is canonical decimal, 0 to 999,999,999. In a row
+chunk it is a key like any other, and any other value makes the chunk malformed. In a code chunk it has a line of its own:
+`#`, then numbers or ranges `a-b` with `a < b`, in row order. `1-4000<TAB>4002` numbers 4,001 rows and skips 4001.
+
+Numbers are pairs like any other, so the root covers them. Two pieces of one table cannot have the same number (§6). A
+collection whose numbers repeat leaves them out. `#` is not a trait: venues show it as the number and leave it out of
+trait lists, counts and rarity.
+
 ## 4. The table and its root
 
 The **trait table** is the union of a table's chunks. For each id it holds the set of
@@ -134,7 +203,10 @@ Any valid `collection` manifest MAY carry, at the top level:
 "traits": {
   "traits_root": "<64 lowercase hex>",
   "traits_count": "10000",
-  "traits_chunks": ["<trait chunk inscription id>", "…"]
+  "traits_ids": ["<member chunk inscription id>", "…"],
+  "traits_chunks": ["<trait chunk inscription id>", "…"],
+  "piece_name": "Doge #{n}",
+  "source_sha256": "<64 lowercase hex>"
 }
 ```
 
@@ -143,6 +215,9 @@ Any valid `collection` manifest MAY carry, at the top level:
 | `traits_root` | `^[0-9a-f]{64}$`, the root of §4. |
 | `traits_count` | Decimal string `^[1-9][0-9]*$`, at most `100000`. |
 | `traits_chunks` | 1 to 256 canonical ids, no duplicates. Order is free. A chunk MAY be inscribed after the installing op, inside the window. |
+| `traits_ids` | Optional; needed when any trait chunk is a code chunk. 1 to 256 canonical ids of member chunks, no duplicates. **Order matters** (§3.2). They MAY be anybody's member chunks, and need not be the manifest's own. The window applies to them too. |
+| `piece_name` | Optional. Text of at most 128 bytes under the §2 character rules, with `{n}` in it. A piece with a number is shown under this name with every `{n}` replaced by it. A piece with a value for the key `Name` shows that value instead. |
+| `source_sha256` | Optional. SHA-256 of the file the table was made from, so anybody who still has that file can compare. It proves nothing about who made the file or whether it was right. |
 
 `traits` sits outside `criteria` because it never decides membership. It is covered by the manifest
 `sig` like every other key (collection-registry.md §8). A `traits` object that breaks this table is
@@ -175,10 +250,14 @@ A table's status starts `pending`. An indexer re-evaluates it whenever a referen
 and at least once after block H + 1440 of its installing op.
 
 1. A malformed `traits` object: `invalid` (`traits_malformed`), at once.
-2. Any referenced chunk not complete by H + 1440: `invalid` (`traits_chunk_missing`).
+2. Any referenced chunk, those in `traits_ids` included, not complete by H + 1440: `invalid` (`traits_chunk_missing`).
 3. Once every chunk is complete, checked in this order, first failure wins:
-   - any chunk malformed: `invalid` (`traits_chunk_invalid`);
-   - the same id in two chunks: `invalid` (`traits_duplicate`);
+   - any chunk malformed, or one in `traits_ids` that is no member chunk: `invalid` (`traits_chunk_invalid`);
+   - the same id twice in the id list: `invalid` (`traits_duplicate`);
+   - a row of a code chunk past the end of the id list: `invalid` (`traits_position`). Without `traits_ids` the list is
+     empty, so that is every code chunk;
+   - the same id in two rows, or the same number (§3.3) on two ids: `invalid` (`traits_duplicate`,
+     `traits_number_duplicate`);
    - total rows ≠ `traits_count`: `invalid` (`traits_count_mismatch`);
    - root of the table ≠ `traits_root`: `invalid` (`traits_root_mismatch`);
    - else `valid`.
@@ -191,12 +270,13 @@ rows are inert: when a venue reads a piece's traits it uses only manifests whose
 at that height, contains the piece (§7). Validity never depends on membership, because membership can
 change (list replacement, collection-registry.md §7.1), can include pieces inscribed later (parent
 mode), and in parent mode is allowed to differ between indexers (spec.md §9). This also lets one table
-serve a collection and its sub-collections.
+serve a collection and its sub-collections. An id in the id list with no row is the same: allowed, and not counted.
 
 **Implementation.** Chunks never change once complete. Indexers SHOULD cache each chunk's parse result
 by chunk id, so a table that reuses existing chunks costs a merge, not a re-parse. Otherwise anyone
 can point cheap updates at the same 8 MB of chunks over and over. Member chunks (collection-registry.md
-§3) have the same exposure and the same remedy.
+§3) have the same exposure and the same remedy. A numbers line can say 100,000 rows in a few bytes: check its size
+before writing the range out, and stop a table at 100,000 rows.
 
 ## 7. Which traits a piece shows
 
@@ -220,12 +300,24 @@ for X, the next candidate is used. A venue showing one specific manifest uses th
 
 ## 8. Cost (informative)
 
+**Measured with `pack`** on the published list of a real collection, Doginal Mini Doges (10,000 pieces, 13 MB of JSON),
+2026-12-26:
+
+| What | Size | DOGE |
+| --- | --- | --- |
+| Traits as code chunks | 72 KB | ≈ 0.9 |
+| The same traits as row chunks | | ≈ 16.9 |
+| Ids: the member list, inscribed once for both | 670 KB | ≈ 8.6 |
+
+So a full registration with traits is about 9.5 Ð plus the manifest, and traits for a collection whose list is on chain
+are about 1 Ð. The rest of this section prices row chunks.
+
 Same estimator as collection-registry.md §9 (`reference/collection_registry.py` `estimate_cost`):
 about 1,450 body bytes per Doginals transaction plus a commit,
 `(body_bytes + 330 × transactions) × fee_rate / 1000` in miner fees at 0.01 Ð/kB, plus 0.011 Ð for the
 soft-dust add-on and postage on each inscription's final reveal.
 
-A 10,000-piece collection with 8 traits per piece (about 140 bytes per row, 1.4 MB, 43 chunks):
+A 10,000-piece collection with 8 traits per piece, as row chunks (about 140 bytes per row, 1.4 MB, 43 chunks):
 
 | What | Inscriptions | Transactions | DOGE |
 | --- | --- | --- | --- |
@@ -241,7 +333,28 @@ on every step pays the 0.01 Ð soft-dust add-on on every one of those transactio
 `assertGasPlan` (wowweb `lib/fees/gasCheck.ts`) before the first broadcast, broadcast only through the
 guarded paths, and watch propagation (`/api/tx/watch`). There is no protocol fee.
 
-## 9. Ord galleries alongside (informative)
+## 9. Bringing an old collection on chain (informative)
+
+`reference/collection_traits.py pack metadata.json out/` reads the JSON most marketplaces use, writes the id chunks, the
+code chunks and the `traits` object, reads them back, and prints the price. `unpack out/` prints JSON again:
+
+```json
+{ "id": "<inscription id>", "number": 123, "name": "Doge #123", "attributes": [{ "trait_type": "Head", "value": "Wizard" }] }
+```
+
+- **Nothing is guessed or cleaned up.** What cannot be written exactly stops it, naming the piece: a trait listed twice, a
+  line break in a value, a missing id. The publisher decides, not the tool.
+- Numbers and `true` / `false` become their JSON text. `null` and `""` mean no value.
+- Names that follow the number become `piece_name`. Otherwise every name is kept whole under the key `Name`.
+- **Compare before you sign.** The root proves nobody changed the table after it was published. It cannot say the
+  marketplace's file was right. Creators should check it against their own files, and sign it with the wallet that makes
+  the manifest `verified` where they still have it (collection-registry.md §5).
+
+**From ARCADE.** ARCADE's `arcade-collection` format came first with traits as value numbers beside each id. A root and
+its parts turn into this table directly: `id` is the id, `number` is `#`, and each value index is looked up in the part's
+`values`. The two differ in what is stored once: here the ids are not repeated, because the member list already has them.
+
+## 9.1 Ord galleries alongside (informative)
 
 A gallery is still worth inscribing for a small, meaningful set: "the 86 Wizards", a founder's
 picks, a trait showcase. It is native ord, so ord-based explorers show it as a gallery with each
@@ -271,6 +384,8 @@ the final-transaction tag budget (a few dozen items) and build it with wowweb
 
 ## 11. Doge Council review
 
+Written for revision 1.3, before code chunks.
+
 Lenses only, drawn from each person's public record. These are not their words.
 
 | Lens | Where it lands | Why |
@@ -289,14 +404,16 @@ Doge-coded: open to anyone, free to read, no fee, creators always keep the final
 
 ## 12. Open questions for sign-off
 
-1. **Seeding.** Do we (doginals.lol) publish community tables for the top doggy.market collections?
+1. **Two forms.** Is one enough? Row chunks cost about 18 times as much for a full set. They stay in this draft because
+   they were in 1.3 and read well for a few pieces. Nothing has been published in either form, so one can still go.
+2. **Seeding.** Do we (doginals.lol) publish community tables for the top doggy.market collections?
    They must be signed by a key that inscribed none of the pieces (§10), not the studio inscriber.
-   Spending treasury DOGE needs the owner's OK. Rough cost ≈ 17.9 Ð per 10,000 pieces with 8 traits,
+   Spending treasury DOGE needs the owner's OK. Rough cost ≈ 1 Ð per 10,000 pieces with code chunks,
    plus ≈ 8.6 Ð per 10,000 members not yet registered.
-2. **Pilot.** Doginal Dogs first? The site already bundles a 10,000-row trait file for it, so the table
+3. **Pilot.** Doginal Dogs first? The site already bundles a 10,000-row trait file for it, so the table
    can be checked against a known source before anything else is published.
-3. **Activation height.** Picked at adoption, after vectors and the dogex reader exist.
-4. **Announce.** The manifest's `description` and `links` can point at a page that explains the table.
+4. **Activation height.** Picked at adoption, after vectors and the dogex reader exist.
+5. **Announce.** The manifest's `description` and `links` can point at a page that explains the table.
    Do we also post a TagTube note per collection?
 
 ## 13. Indexer checklist
@@ -304,6 +421,9 @@ Doge-coded: open to anyone, free to read, no fee, creators always keep the final
 - [ ] Rules only from the activation height.
 - [ ] Strict UTF-8; forbidden code points; split on `0x0A` and `0x09` only, keeping empty fields; one
       optional trailing LF; header + at least one row; every §2 limit.
+- [ ] Code chunks: position, numbers line, labels, one or two digits by the number of labels, equal rows in every line.
+- [ ] The id list in `traits_ids` order; no id twice, no row past its end, no number twice.
+- [ ] `#` shown as the number, never as a trait.
 - [ ] Root over sorted ids, pairs sorted by key, empty rows left out, no trailing LF.
 - [ ] Table status from the `traits` object, chunk bytes and completion heights only; no membership check.
 - [ ] `patch.traits` never affects update acceptance; current / pending / `null` as in §5.1.
