@@ -1,0 +1,370 @@
+{
+ "about": "UMP chain profiles (UMP.md \u00a72). Heights and versions are those of ARCADE's crates/arcade-chain/src/params.rs, arcade-ledger/src/ord.rs and arcade-arc, commit 63f19a55.",
+ "chains": {
+  "doge": {
+   "name": "Dogecoin",
+   "network": "main",
+   "p2pkh": 30,
+   "p2sh": [
+    22
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 3464751,
+   "min_output": 100000,
+   "inscriptions_from": 4600000,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "btc": {
+   "name": "Bitcoin",
+   "network": "main",
+   "p2pkh": 0,
+   "p2sh": [
+    5
+   ],
+   "bech32": "bc",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 388381,
+   "min_output": 546,
+   "inscriptions_from": 767430,
+   "inscriptions": "Taproot witness envelope (ord)"
+  },
+  "ltc": {
+   "name": "Litecoin",
+   "network": "main",
+   "p2pkh": 48,
+   "p2sh": [
+    50,
+    5
+   ],
+   "bech32": "ltc",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 918684,
+   "min_output": 5460,
+   "inscriptions_from": 2424429,
+   "inscriptions": "Taproot witness envelope (ord)"
+  },
+  "pep": {
+   "name": "Pepecoin",
+   "network": "main",
+   "p2pkh": 56,
+   "p2sh": [
+    22
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1000,
+   "min_output": 1000000,
+   "inscriptions_from": 186920,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "dgb": {
+   "name": "DigiByte",
+   "network": "main",
+   "p2pkh": 30,
+   "p2sh": [
+    63
+   ],
+   "bech32": "dgb",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 4394880,
+   "min_output": 5460,
+   "inscriptions_from": 20670958,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "bel": {
+   "name": "Bellscoin",
+   "network": "main",
+   "p2pkh": 25,
+   "p2sh": [
+    30
+   ],
+   "bech32": "bel",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 40240,
+   "min_output": 10000,
+   "inscriptions_from": 22470,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "jkc": {
+   "name": "Junkcoin",
+   "network": "main",
+   "p2pkh": 16,
+   "p2sh": [
+    5
+   ],
+   "bech32": "jc",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 8460,
+   "min_output": 5460,
+   "inscriptions_from": 1155000,
+   "inscriptions": "Taproot witness envelope (ord)"
+  },
+  "lky": {
+   "name": "Luckycoin",
+   "network": "main",
+   "p2pkh": 47,
+   "p2sh": [
+    5
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 95551,
+   "min_output": 1000000,
+   "inscriptions_from": 88554,
+   "inscriptions": "scriptSig envelope (Doginals)",
+   "sighash_prefix": "4c4156495645525f4e494f43594b43554c000000000000000000000000000000",
+   "sighash_prefix_from": 276500
+  },
+  "flop": {
+   "name": "Flopcoin",
+   "network": "main",
+   "p2pkh": 35,
+   "p2sh": [
+    22
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 111000,
+   "min_output": 1000000,
+   "inscriptions_from": 18295,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "shic": {
+   "name": "Shibacoin",
+   "network": "main",
+   "p2pkh": 63,
+   "p2sh": [
+    22
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1000,
+   "min_output": 1000000,
+   "inscriptions_from": 11839,
+   "inscriptions": "scriptSig envelope (Doginals)",
+   "note": "About 1 signature in 250 is refused by old miner software; sign again with another nonce (ARCADE's oldtables.rs)."
+  },
+  "wjk": {
+   "name": "Wojakcoin",
+   "network": "main",
+   "p2pkh": 73,
+   "p2sh": [
+    5
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": null,
+   "min_output": 1000000,
+   "inscriptions_from": 1,
+   "inscriptions": "scriptSig envelope (Doginals)",
+   "note": "SegWit and timelocks never activated: a witness output is spendable by anybody, and exclusive listings are not possible."
+  },
+  "kot": {
+   "name": "Kotia",
+   "network": "main",
+   "p2pkh": 46,
+   "p2sh": [
+    45
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": null,
+   "min_output": 1000000,
+   "inscriptions_from": null,
+   "inscriptions": null,
+   "tx_time": true,
+   "note": "Transactions carry a signed time. A buyer's coins must be no newer than the ask. No inscription index known."
+  },
+  "arc": {
+   "name": "ARCADE",
+   "network": "main",
+   "p2pkh": 23,
+   "p2sh": [
+    28
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1,
+   "min_output": 100000,
+   "inscriptions_from": null,
+   "inscriptions": null,
+   "note": "No inscription index known."
+  },
+  "dogetest": {
+   "name": "Dogecoin testnet",
+   "network": "test",
+   "p2pkh": 113,
+   "p2sh": [
+    196
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1854705,
+   "min_output": 100000,
+   "inscriptions_from": 68100000,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "btctest": {
+   "name": "Bitcoin testnet4",
+   "network": "test",
+   "p2pkh": 111,
+   "p2sh": [
+    196
+   ],
+   "bech32": "tb",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 1,
+   "min_output": 546,
+   "inscriptions_from": 160000,
+   "inscriptions": "Taproot witness envelope (ord)"
+  },
+  "ltctest": {
+   "name": "Litecoin testnet4",
+   "network": "test",
+   "p2pkh": 111,
+   "p2sh": [
+    58,
+    196
+   ],
+   "bech32": "tltc",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 76,
+   "min_output": 5460,
+   "inscriptions_from": 2669127,
+   "inscriptions": "Taproot witness envelope (ord)"
+  },
+  "peptest": {
+   "name": "Pepecoin testnet",
+   "network": "test",
+   "p2pkh": 113,
+   "p2sh": [
+    196
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1000,
+   "min_output": 1000000,
+   "inscriptions_from": 34237,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "dgbtest": {
+   "name": "DigiByte testnet26",
+   "network": "test",
+   "p2pkh": 126,
+   "p2sh": [
+    140
+   ],
+   "bech32": "dgbt",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 1,
+   "min_output": 5460,
+   "inscriptions_from": 750000,
+   "inscriptions": "scriptSig envelope (Doginals)"
+  },
+  "arctest": {
+   "name": "ARCADE testnet",
+   "network": "test",
+   "p2pkh": 83,
+   "p2sh": [
+    87
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1,
+   "min_output": 100000,
+   "inscriptions_from": null,
+   "inscriptions": null,
+   "note": "No inscription index known."
+  },
+  "pepregtest": {
+   "name": "Pepecoin regtest",
+   "network": "regtest",
+   "p2pkh": 111,
+   "p2sh": [
+    196
+   ],
+   "bech32": null,
+   "spends": [
+    "p2pkh"
+   ],
+   "exclusive_from": 1351,
+   "min_output": 1000000,
+   "inscriptions_from": null,
+   "inscriptions": null
+  },
+  "ltcregtest": {
+   "name": "Litecoin regtest",
+   "network": "regtest",
+   "p2pkh": 111,
+   "p2sh": [
+    58,
+    196
+   ],
+   "bech32": "rltc",
+   "spends": [
+    "p2pkh",
+    "p2wpkh",
+    "p2tr"
+   ],
+   "exclusive_from": 1351,
+   "min_output": 5460,
+   "inscriptions_from": 0,
+   "inscriptions": "Taproot witness envelope (ord)"
+  }
+ }
+}

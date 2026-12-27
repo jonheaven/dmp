@@ -6,6 +6,9 @@
 with a full node can verify that intent against UTXO movement, so no venue's API is the source of
 truth.
 
+**Every chain, not only Dogecoin:** [UMP.md](UMP.md) is the draft that takes this to Bitcoin, Litecoin, Pepecoin and 9 more
+chains, with exclusive listings and a tally of unpaid fees. Building a market? Start at [INDEX-API.md](INDEX-API.md).
+
 **New here? Read [WHY.md](WHY.md)**: the TL;DR, how a listing fits in one 80-byte OP_RETURN, a
 comparison with closed marketplace books, and the FAQ. Every design decision is justified against
 its alternatives in [compact-orders.md §20.7](compact-orders.md#207-design-rationale-informative).
@@ -164,6 +167,9 @@ python3 reference/dmp_v2_reconstruct.py v1      vectors/dmp_v1_psdt_vectors.json
 | [CONFORMANCE.md](CONFORMANCE.md) | Conformance checklist |
 | [spec.md](spec.md) | ÐMP 1.0 protocol specification (all other ops) |
 | [collection-registry.md](collection-registry.md) | On-chain collection registry: committed member lists, verified vs community tiers, precedence, handover (spec revision 1.1) |
+| [UMP.md](UMP.md) | Draft: one order book format for 21 networks. SegWit and Taproot, exclusive listings, unpaid fees |
+| [INDEX-API.md](INDEX-API.md) | Draft: the calls an index answers, and the quickest one for each page of a market |
+| [chains/chains.json](chains/chains.json) | What differs from chain to chain |
 | [collection-traits.md](collection-traits.md) | Draft: a collection's traits, numbers and names on chain, about 1 Ð for 10,000 pieces. Packs a marketplace's JSON and gives it back |
 | [drop-rules.md](drop-rules.md) | Draft registry 1.2: public mints written into the manifest (open/close heights, price, venue fee, supply, block-hash trait seed), enforced by indexers as membership |
 | [dogetag-offers.md](dogetag-offers.md) | Lightweight OP_RETURN offer signaling extension |

@@ -1,0 +1,19 @@
+# Runs UMP's signed sales through node code. The paths are a checkout of ARCADE (arcade::@arcade/arcade-v1) beside this
+# repository's own folder; its bitcoinconsensus is Bitcoin Core's, with the signature prefix Luckycoin needs.
+[package]
+name = "ump-consensus"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+arcade-chain = { path = "../../../arcade-v1/crates/arcade-chain" }
+arcade-arc = { path = "../../../arcade-v1/crates/arcade-arc" }
+arcade-wallet = { path = "../../../arcade-v1/crates/arcade-wallet" }
+bitcoinconsensus = "0.106.0"
+serde_json = "1"
+hex = "0.4"
+
+[patch.crates-io]
+bitcoinconsensus = { path = "../../../arcade-v1/vendor/bitcoinconsensus" }
+
+[workspace]
