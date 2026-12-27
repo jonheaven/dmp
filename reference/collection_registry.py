@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Reference checker for the ÐMP collection registry (collection-registry.md, spec revision 1.1).
+"""Reference checker for UMP collections (collection-registry.md).
 
   collection_registry.py check vectors/collection_registry_vectors.json   # recompute and compare
-  collection_registry.py gen > vectors/collection_registry_vectors.json   # regenerate the vectors
+  collection_registry.py gen vectors/collection_registry_vectors.json   # regenerate the vectors
   collection_registry.py root ids.txt                                     # root of a list (one id per line)
   collection_registry.py chunk ids.txt out_dir                            # write text chunks for a list
 
-Written from the spec. Pure functions only: chain facts (inscriber, holder, heights) are inputs.
-TESTING TOOL. The only keys it signs with are the public test scalars 0x01..01, 0x02..02 and
-0x03..03. It never touches the network.
+Standard library only. Pure functions: chain facts (who approved, inscriber, holder, heights) are inputs. It never
+touches the network.
 """
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import os
@@ -20,8 +18,8 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-import ecdsa
-from ecdsa.util import sigencode_string_canonize
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ump
 
 CANONICAL_ID = re.compile(r"^[0-9a-f]{64}i(0|[1-9][0-9]*)$")
 ROOT_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -33,7 +31,7 @@ MAX_CHUNK_BYTES = 32_768
 MAX_CHUNKS = 256
 MAX_MEMBERS = 100_000
 CHUNK_WINDOW = 1_440
-IMMUTABLE_PATCH_KEYS = ("slug", "chain", "type", "parent_inscription_id", "creator_address")
+IMMUTABLE_PATCH_KEYS = ("slug", "chain", "parent_inscription_id", "creator_address")
 MUTABLE_PATCH_KEYS = ("name", "description", "image", "links", "royalty_address", "royalty_bps",
                       "criteria", "retired")
 
@@ -68,10 +66,8 @@ def parse_chunk(body: bytes) -> List[str]:
             obj = json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
             raise ChunkError("bad_json")
-        if not isinstance(obj, dict) or obj.get("p") != "dmp" or obj.get("op") != "collection-chunk":
+        if not isinstance(obj, dict) or obj.get("p") != "ump" or obj.get("op") != "collection-chunk":
             raise ChunkError("not_a_chunk")
-        if "v" in obj and obj["v"] != "1.0":
-            raise ChunkError("bad_version")
         ids = obj.get("ids")
         if not isinstance(ids, list) or not ids:
             raise ChunkError("no_ids")
@@ -108,135 +104,38 @@ def text_chunks(ids: List[str], max_bytes: int = MAX_CHUNK_BYTES) -> List[bytes]
         out.append(b"".join(cur))
     return out
 
-# ── canonical JSON and Dogecoin signed messages ───────────────────────────────────────────────
-
-def strip_sigs(v: Any) -> Any:
-    if isinstance(v, dict):
-        return {k: strip_sigs(x) for k, x in v.items() if k not in ("sig", "sig_msg")}
-    if isinstance(v, list):
-        return [strip_sigs(x) for x in v]
-    return v
-
-
-def canonical_message(obj: Dict[str, Any]) -> str:
-    return json.dumps(strip_sigs(obj), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _compact_size(n: int) -> bytes:
-    if n < 0xFD:
-        return bytes([n])
-    if n <= 0xFFFF:
-        return b"\xfd" + n.to_bytes(2, "little")
-    if n <= 0xFFFFFFFF:
-        return b"\xfe" + n.to_bytes(4, "little")
-    return b"\xff" + n.to_bytes(8, "little")
-
-
-def message_hash(message: str) -> bytes:
-    data = message.encode("utf-8")
-    payload = b"\x19Dogecoin Signed Message:\n" + _compact_size(len(data)) + data
-    return hashlib.sha256(hashlib.sha256(payload).digest()).digest()
-
-B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-
-
-def b58check(payload: bytes) -> str:
-    raw = payload + hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
-    n = int.from_bytes(raw, "big")
-    s = ""
-    while n:
-        n, r = divmod(n, 58)
-        s = B58[r] + s
-    pad = len(raw) - len(raw.lstrip(b"\0"))
-    return "1" * pad + s
-
-
-def hash160(b: bytes) -> bytes:
-    return hashlib.new("ripemd160", hashlib.sha256(b).digest()).digest()
-
-
-def p2pkh_address(pubkey: bytes, version: int = 0x1E) -> str:
-    return b58check(bytes([version]) + hash160(pubkey))
-
-
-def _point_bytes(vk: ecdsa.VerifyingKey) -> bytes:
-    return vk.to_string("compressed")
-
-
-def test_key(byte: int) -> Tuple[ecdsa.SigningKey, str]:
-    sk = ecdsa.SigningKey.from_string(bytes([byte]) * 32, curve=ecdsa.SECP256k1)
-    return sk, p2pkh_address(_point_bytes(sk.get_verifying_key()))
-
-
-def sign_message(sk: ecdsa.SigningKey, message: str) -> str:
-    digest = message_hash(message)
-    sig = sk.sign_digest_deterministic(digest, hashfunc=hashlib.sha256, sigencode=sigencode_string_canonize)
-    want = _point_bytes(sk.get_verifying_key())
-    for recid, cand in enumerate(ecdsa.VerifyingKey.from_public_key_recovery_with_digest(
-            sig, digest, ecdsa.SECP256k1, hashfunc=hashlib.sha256)):
-        if _point_bytes(cand) == want:
-            return base64.b64encode(bytes([27 + 4 + recid]) + sig).decode()
-    raise RuntimeError("recovery id not found")
-
-
-def _recover(digest: bytes, r: int, s: int, recid: int):
-    """SEC 1 §4.1.6 public key recovery for one recovery id. Returns a VerifyingKey or None."""
-    curve = ecdsa.SECP256k1
-    n = curve.order
-    G = curve.generator
-    p = curve.curve.p()
-    if not (0 < r < n and 0 < s < n):
-        return None
-    x = r + (recid >> 1) * n
-    if x >= p:
-        return None
-    alpha = (pow(x, 3, p) + 7) % p
-    beta = pow(alpha, (p + 1) // 4, p)
-    if (beta * beta) % p != alpha:
-        return None
-    y = beta if (beta & 1) == (recid & 1) else p - beta
-    R = ecdsa.ellipticcurve.PointJacobi(curve.curve, x, y, 1, n)
-    e = int.from_bytes(digest, "big")
-    Q = (R * s + G * ((-e) % n)) * pow(r, -1, n)
-    try:
-        return ecdsa.VerifyingKey.from_public_point(Q.to_affine(), curve=curve)
-    except Exception:
-        return None
-
-
-def verify_message(address: str, sig_b64: str, message: str) -> bool:
-    """Dogecoin Core `verifymessage`: header 27..34, strict recovery id, P2PKH address match."""
-    try:
-        raw = base64.b64decode(sig_b64, validate=True)
-    except (ValueError, TypeError):
-        return False
-    if len(raw) != 65 or raw[0] < 27 or raw[0] > 34:
-        return False
-    recid = (raw[0] - 27) & 3
-    compressed = bool((raw[0] - 27) & 4)
-    r = int.from_bytes(raw[1:33], "big")
-    s = int.from_bytes(raw[33:65], "big")
-    vk = _recover(message_hash(message), r, s, recid)
-    if vk is None:
-        return False
-    pub = vk.to_string("compressed") if compressed else b"\x04" + vk.to_string("raw")
-    return p2pkh_address(pub) == address
-
-
 # ── manifests ─────────────────────────────────────────────────────────────────────────────────
 
-def committed_manifest_errors(m: Dict[str, Any]) -> List[str]:
-    """Shape and signature rules of collection-registry §4 (status `invalid` at once if any)."""
+def script(chain: str, address: Any) -> Optional[bytes]:
+    """The output script of an address. One address can be written in two ways (bech32 in capitals), so scripts are
+    what is compared. None when it is no address of this chain."""
+    try:
+        return ump.script_from_address(chain, address)
+    except (ValueError, AttributeError, TypeError, IndexError):
+        return None
+
+
+def approved(chain: str, address: Any, approved_by: List[str]) -> bool:
+    want = script(chain, address)
+    return want is not None and want in [script(chain, a) for a in approved_by]
+
+
+def can_approve(chain: str, address: Any) -> bool:
+    s = script(chain, address)
+    return s is not None and ump.kind_of(s)[0] in ump.CHAINS[chain]["spends"]
+
+
+def manifest_errors(m: Dict[str, Any], chain: str, approved_by: List[str]) -> List[str]:
+    """§4 for a manifest inscribed on `chain`. approved_by: the addresses that approved it (§5)."""
     errs: List[str] = []
-    if m.get("p") != "dmp" or m.get("op") != "collection" or m.get("v", "1.0") != "1.0":
+    if m.get("p") != "ump" or m.get("op") != "collection":
         errs.append("not_a_collection")
     if not isinstance(m.get("slug"), str) or not SLUG_RE.match(m["slug"]):
         errs.append("bad_slug")
-    if m.get("type") != "fixed":
-        errs.append("type_must_be_fixed")
+    if m.get("chain") != chain:
+        errs.append("wrong_chain")
     c = m.get("criteria")
-    if not isinstance(c, dict) or c.get("mode") != "explicit":
-        errs.append("mode_must_be_explicit")
+    if not isinstance(c, dict):
         c = {}
     if not isinstance(c.get("members_root"), str) or not ROOT_RE.match(c["members_root"]):
         errs.append("bad_members_root")
@@ -247,16 +146,12 @@ def committed_manifest_errors(m: Dict[str, Any]) -> List[str]:
     if (not isinstance(ch, list) or not 1 <= len(ch) <= MAX_CHUNKS
             or not all(is_canonical_id(x) for x in ch) or len(set(ch)) != len(ch)):
         errs.append("bad_members_chunks")
-    if "inscription_ids" in c or "signed_list" in m:
-        errs.append("inline_list_with_root")
-    if m.get("supply_locked") is True and m.get("supply") != cnt:
-        errs.append("supply_mismatch")
     if "royalty_bps" in m and not (isinstance(m["royalty_bps"], str) and ROYALTY_RE.match(m["royalty_bps"])):
-        errs.append("MUST-054")
-    creator = m.get("creator_address")
-    if not isinstance(creator, str) or not isinstance(m.get("sig"), str) \
-            or not verify_message(creator, m["sig"], canonical_message(m)):
-        errs.append("bad_sig")
+        errs.append("bad_royalty")
+    if not can_approve(chain, m.get("creator_address")):
+        errs.append("bad_creator")
+    elif not approved(chain, m["creator_address"], approved_by):
+        errs.append("not_approved")
     return errs
 
 
@@ -295,18 +190,19 @@ def resolve(m: Dict[str, Any], H: int, chunks: Dict[str, Dict[str, Any]], at_hei
 # ── tiers ─────────────────────────────────────────────────────────────────────────────────────
 
 def tier(facts: Dict[str, Any]) -> Dict[str, Any]:
-    """§5. facts: origin, H, parent?: {exists_before_H, holder_at_H_minus_1, inscriber},
+    """§6. facts: chain, origin, H, parent?: {exists_before_H, holder_at_H_minus_1, inscriber},
     members?: [{id, inscriber, complete_height}] (None = member set unknown)."""
-    S = facts["origin"]
+    ch = facts["chain"]
+    S = script(ch, facts["origin"])
     H = facts["H"]
     p = facts.get("parent")
-    if p and p.get("exists_before_H") and p.get("holder_at_H_minus_1") == S:
+    if p and p.get("exists_before_H") and script(ch, p.get("holder_at_H_minus_1")) == S:
         return {"tier": "verified", "verified_by": "parent_holder"}
-    if p and p.get("exists_before_H") and p.get("inscriber") == S:
+    if p and p.get("exists_before_H") and script(ch, p.get("inscriber")) == S:
         return {"tier": "verified", "verified_by": "parent_inscriber"}
     members = facts.get("members")
     if members:
-        k = sum(1 for x in members if x.get("inscriber") == S and x.get("complete_height", H) < H)
+        k = sum(1 for x in members if script(ch, x.get("inscriber")) == S and x.get("complete_height", H) < H)
         if 2 * k > len(members):
             return {"tier": "verified", "verified_by": "member_inscriber"}
     return {"tier": "community", "verified_by": None}
@@ -331,10 +227,12 @@ def conflicts(manifests: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 # ── updates ───────────────────────────────────────────────────────────────────────────────────
 
-def check_update(state: Dict[str, Any], u: Dict[str, Any]) -> Dict[str, Any]:
-    """§7. state: {root_id, head, signer, retired}. Returns accept/reject and the new signer."""
-    if u.get("p") != "dmp" or u.get("op") != "collection-update":
+def check_update(state: Dict[str, Any], u: Dict[str, Any], approved_by: List[str]) -> Dict[str, Any]:
+    """§8. state: {chain, root_id, head, signer, retired} when the last approval it needs arrives. Accept or not, and the new signer."""
+    if u.get("p") != "ump" or u.get("op") != "collection-update":
         return {"accepted": False, "reason": "not_an_update"}
+    if u.get("chain") != state["chain"]:
+        return {"accepted": False, "reason": "wrong_chain"}
     if state.get("retired"):
         return {"accepted": False, "reason": "retired"}
     if u.get("collection_id") != state["root_id"]:
@@ -347,19 +245,18 @@ def check_update(state: Dict[str, Any], u: Dict[str, Any]) -> Dict[str, Any]:
     if any(k in patch for k in IMMUTABLE_PATCH_KEYS):
         return {"accepted": False, "reason": "immutable_key"}
     if "royalty_bps" in patch and not (isinstance(patch["royalty_bps"], str) and ROYALTY_RE.match(patch["royalty_bps"])):
-        return {"accepted": False, "reason": "MUST-054"}
+        return {"accepted": False, "reason": "bad_royalty"}
     if "retired" in patch and patch["retired"] is not True:
         return {"accepted": False, "reason": "bad_retired"}
-    msg = canonical_message(u)
-    if not isinstance(u.get("sig"), str) or not verify_message(state["signer"], u["sig"], msg):
-        return {"accepted": False, "reason": "bad_sig"}
+    if not approved(state["chain"], state["signer"], approved_by):
+        return {"accepted": False, "reason": "not_approved"}
     signer = state["signer"]
     h = u.get("handover")
     if h is not None:
-        if not isinstance(h, dict) or not isinstance(h.get("to"), str) or not isinstance(h.get("sig"), str):
+        if not isinstance(h, dict) or not can_approve(state["chain"], h.get("to")):
             return {"accepted": False, "reason": "bad_handover"}
-        if not verify_message(h["to"], h["sig"], msg):
-            return {"accepted": False, "reason": "bad_handover_sig"}
+        if not approved(state["chain"], h["to"], approved_by):
+            return {"accepted": False, "reason": "handover_not_approved"}
         signer = h["to"]
     return {"accepted": True, "signer": signer, "retired": patch.get("retired") is True}
 
@@ -383,9 +280,8 @@ def fake_id(n: int, idx: int = 0) -> str:
 
 
 def gen() -> Dict[str, Any]:
-    skA, A = test_key(1)
-    skB, B = test_key(2)
-    skC, C = test_key(3)
+    A, B, C = ("DGEX9JsfNuCCA3ovxAmUSM1GCea1BpY4Et", "DSdeTLgR9ZChn46U89HyK4Quaj91EU2Zuq", "DB7NZUwffx4NMgCDnmAgVeh8fKBrWwg6f4")
+    T, W = (ump.address("btc", ump.key_script(k, 14)) for k in ("p2tr", "p2wpkh"))  # a public test key
     ids_small = [
         "b" * 64 + "i9",
         "b" * 64 + "i10",
@@ -404,7 +300,7 @@ def gen() -> Dict[str, Any]:
     chunk_cases = [
         {"name": "text, trailing LF", "body": good_text},
         {"name": "text, no trailing LF", "body": good_text[:-1]},
-        {"name": "json form", "body": json.dumps({"p": "dmp", "op": "collection-chunk", "ids": ["a" * 64 + "i0"]}).encode()},
+        {"name": "json form", "body": json.dumps({"p": "ump", "op": "collection-chunk", "ids": ["a" * 64 + "i0"]}).encode()},
         {"name": "CRLF", "body": good_text.replace(b"\n", b"\r\n")},
         {"name": "uppercase hex", "body": ("A" * 64 + "i0\n").encode()},
         {"name": "leading zero index", "body": ("a" * 64 + "i01\n").encode()},
@@ -427,17 +323,14 @@ def gen() -> Dict[str, Any]:
     bodies = text_chunks(members, 4_000)
     chunk_ids = [hashlib.sha256(b"chunk" + bytes([i])).hexdigest() + "i0" for i in range(len(bodies))]
     manifest = {
-        "p": "dmp", "v": "1.0", "op": "collection", "chain": "dogecoin",
+        "p": "ump", "op": "collection", "chain": "doge",
         "slug": "registry-test-dogs", "name": "Registry Test Dögs",
         "creator_address": A, "royalty_address": A, "royalty_bps": "500",
-        "type": "fixed", "supply": "150", "supply_locked": True,
-        "criteria": {"mode": "explicit", "members_root": members_root(members),
+        "criteria": {"members_root": members_root(members),
                      "members_count": "150", "members_chunks": chunk_ids},
         "description": "Test vector. Not a real collection.",
         "links": {"website": "https://doginals.lol"},
-        "ts": 1795000000,
     }
-    manifest["sig"] = sign_message(skA, canonical_message(manifest))
     H = 5_200_000
     chunk_map = {cid: {"body": b.hex(), "complete_height": H - 1} for cid, b in zip(chunk_ids, bodies)}
     late = dict(chunk_map)
@@ -467,22 +360,23 @@ def gen() -> Dict[str, Any]:
                            "expect": {"status": r["status"], "reason": r.get("reason"),
                                       "member_count": len(r.get("members", []))}})
 
-    tampered = json.loads(json.dumps(manifest))
-    tampered["criteria"]["members_count"] = "149"
-    inline_too = json.loads(json.dumps(manifest))
-    inline_too["signed_list"] = {"inscription_ids": members[:1]}
-    inline_too["sig"] = sign_message(skA, canonical_message(inline_too))
-    manifest_cases = [
-        {"name": "valid committed manifest", "manifest": manifest},
-        {"name": "count edited after signing", "manifest": tampered},
-        {"name": "inline list next to a root", "manifest": inline_too},
-    ]
-    for mc in manifest_cases:
-        mc["canonical_message"] = canonical_message(mc["manifest"])
-        mc["expect_errors"] = committed_manifest_errors(mc["manifest"])
+    manifest_cases = [dict(name=n, manifest=m, chain=ch, approved_by=by, expect_errors=manifest_errors(m, ch, by)) for n, m, ch, by in [
+        ("approved by its creator", manifest, "doge", [A]),
+        ("approved by somebody else too", manifest, "doge", [C, A]),
+        ("not approved yet", manifest, "doge", []),
+        ("approved only by somebody else", manifest, "doge", [B]),
+        ("inscribed on another chain than it names", manifest, "btc", [A]),
+        ("ÐMP's tag", dict(manifest, p="dmp"), "doge", [A]),
+        ("royalty over 25%", dict(manifest, royalty_bps="2501"), "doge", [A]),
+        ("an address in capitals is the same address", dict(manifest, chain="btc", creator_address=T.upper()), "btc", [T]),
+        ("a creator address of another chain", dict(manifest, creator_address=T), "doge", [T]),
+        ("a creator address that can't send an approval", dict(manifest, creator_address=ump.address("doge", ump.p2sh(b"\1" * 20))), "doge", [A]),
+        ("no list", {k: v for k, v in manifest.items() if k != "criteria"}, "doge", [A]),
+    ]]
 
     tier_cases = []
     def tc(name, facts):
+        facts = dict(chain="doge", **facts)
         tier_cases.append({"name": name, "facts": facts, "expect": tier(facts)})
     mem = lambda who, n_creator, n_other, h=H - 10: (
         [{"id": fake_id(i), "inscriber": who, "complete_height": h} for i in range(n_creator)]
@@ -516,40 +410,26 @@ def gen() -> Dict[str, Any]:
          base(m3, "dogs", "community", [300, 1, 0], [X])])
 
     root_id = m1
-    upd = {"p": "dmp", "v": "1.0", "op": "collection-update", "chain": "dogecoin",
-           "collection_id": root_id, "update_of": root_id, "supersedes": root_id,
-           "patch": {"description": "Now with docs"}, "ts": 1795000100}
-    upd["sig"] = sign_message(skA, canonical_message(upd))
-    stale = dict(upd, supersedes="4" * 64 + "i0")
-    stale["sig"] = sign_message(skA, canonical_message(stale))
-    wrong = dict(upd)
-    wrong["sig"] = sign_message(skB, canonical_message(upd))
-    slugpatch = dict(upd, patch={"slug": "other"})
-    slugpatch["sig"] = sign_message(skA, canonical_message(slugpatch))
-    hand = {"p": "dmp", "v": "1.0", "op": "collection-update", "chain": "dogecoin",
-            "collection_id": root_id, "update_of": root_id, "supersedes": root_id,
-            "patch": {}, "handover": {"to": B}, "ts": 1795000200}
-    hmsg = canonical_message(hand)
-    hand["sig"] = sign_message(skA, hmsg)
-    hand["handover"]["sig"] = sign_message(skB, hmsg)
-    hand_unaccepted = json.loads(json.dumps(hand))
-    hand_unaccepted["handover"]["sig"] = sign_message(skC, hmsg)
-    retire = dict(upd, patch={"retired": True})
-    retire["sig"] = sign_message(skA, canonical_message(retire))
-    state = {"root_id": root_id, "head": root_id, "signer": A, "retired": False}
-    update_cases = []
-    for name, u, st in [
-        ("metadata patch", upd, state),
-        ("stale supersedes", stale, state),
-        ("signed by someone else", wrong, state),
-        ("slug is immutable", slugpatch, state),
-        ("handover signed by both keys", hand, state),
-        ("handover the new key never signed", hand_unaccepted, state),
-        ("retire", retire, state),
-        ("old signer after handover", upd, dict(state, signer=B)),
-    ]:
-        update_cases.append({"name": name, "state": st, "update": u,
-                             "canonical_message": canonical_message(u), "expect": check_update(st, u)})
+    upd = {"p": "ump", "op": "collection-update", "chain": "doge", "collection_id": root_id, "supersedes": root_id,
+           "patch": {"description": "Now with docs"}}
+    hand = dict(upd, patch={}, handover={"to": B})
+    state = {"chain": "doge", "root_id": root_id, "head": root_id, "signer": A, "retired": False}
+    update_cases = [dict(name=n, state=st, update=u, approved_by=by, expect=check_update(st, u, by)) for n, u, st, by in [
+        ("metadata patch", upd, state, [A]),
+        ("not approved", upd, state, []),
+        ("approved by somebody else", upd, state, [B]),
+        ("stale supersedes", dict(upd, supersedes="4" * 64 + "i0"), state, [A]),
+        ("slug is immutable", dict(upd, patch={"slug": "other"}), state, [A]),
+        ("handover approved by both", hand, state, [A, B]),
+        ("handover the new address never approved", hand, state, [A]),
+        ("handover only the new address approved", hand, state, [B]),
+        ("handover to an address in capitals", dict(upd, chain="btc", patch={}, handover={"to": T.upper()}),
+         dict(state, chain="btc", signer=W.upper()), [W, T]),
+        ("an update for another chain", dict(upd, chain="btc"), state, [A]),
+        ("retire", dict(upd, patch={"retired": True}), state, [A]),
+        ("after retiring", upd, dict(state, retired=True), [A]),
+        ("old signer after handover", upd, dict(state, signer=B), [A]),
+    ]]
 
     cost = {"name": "10,000 members at 0.01 DOGE/kB",
             "members": 10_000,
@@ -560,10 +440,7 @@ def gen() -> Dict[str, Any]:
     cost["expect"] = estimate_cost(cost["chunk_body_bytes"] + [cost["manifest_body_bytes"]], cost["fee_rate_koinu_per_kb"])
 
     return {
-        "spec": "collection-registry.md (ÐMP spec revision 1.1)",
-        "keys": {"A": {"secret": "01" * 32, "address": A},
-                 "B": {"secret": "02" * 32, "address": B},
-                 "C": {"secret": "03" * 32, "address": C}},
+        "spec": "collection-registry.md (UMP draft)",
         "constants": {"max_chunk_bytes": MAX_CHUNK_BYTES, "max_chunks": MAX_CHUNKS,
                       "max_members": MAX_MEMBERS, "chunk_window": CHUNK_WINDOW},
         "root": root_cases,
@@ -600,8 +477,7 @@ def check(path: str) -> int:
             got = {"ok": False, "reason": str(e)}
         eq(cc["name"], got, cc["expect"])
     for mc in v["manifest"]:
-        eq(mc["name"], canonical_message(mc["manifest"]), mc["canonical_message"])
-        eq(mc["name"], committed_manifest_errors(mc["manifest"]), mc["expect_errors"])
+        eq(mc["name"], manifest_errors(mc["manifest"], mc["chain"], mc["approved_by"]), mc["expect_errors"])
     m = v["manifest"][0]["manifest"]
     for rc in v["resolution"]:
         r = resolve(m, v["manifest_H"], rc["chunks"], rc["at_height"])
@@ -612,8 +488,7 @@ def check(path: str) -> int:
     for cc in v["conflict"]:
         eq(cc["name"], conflicts(cc["manifests"]), cc["expect"])
     for uc in v["update"]:
-        eq(uc["name"], canonical_message(uc["update"]), uc["canonical_message"])
-        eq(uc["name"], check_update(uc["state"], uc["update"]), uc["expect"])
+        eq(uc["name"], check_update(uc["state"], uc["update"], uc["approved_by"]), uc["expect"])
     c = v["cost"]
     eq("cost", estimate_cost(c["chunk_body_bytes"] + [c["manifest_body_bytes"]], c["fee_rate_koinu_per_kb"]), c["expect"])
     total = (len(v["root"]) + len(v["chunk_parse"]) + len(v["manifest"]) + len(v["resolution"])
@@ -623,8 +498,9 @@ def check(path: str) -> int:
 
 
 def main(argv: List[str]) -> int:
-    if len(argv) >= 2 and argv[1] == "gen":
-        print(json.dumps(gen(), indent=1, ensure_ascii=False))
+    if len(argv) >= 3 and argv[1] == "gen":
+        with open(argv[2], "w", encoding="utf-8", newline="\n") as f:
+            json.dump(gen(), f, indent=1, ensure_ascii=False)
         return 0
     if len(argv) >= 3 and argv[1] == "check":
         return check(argv[2])

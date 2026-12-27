@@ -208,6 +208,16 @@ def story(chain):
     facts["somebody else can't let it go"] = get("/unpaid/cat1i0")["total"]
     w.block(w.tx([(w.coin(mine), CREATOR)], [U.tx_out(0, note)]))
     facts["left after the creator let it go"] = get("/unpaid/cat1i0")["total"]
+    # the creator approves a manifest; an approval of something not on the chain yet says nothing
+    paper, pen = w.mint(3 * unit, b), w.mint(3 * unit, creator)
+    name = shown(txid(paper)) + "i0"
+    ink = w.mint(3 * unit, creator)
+    w.block(ink)
+    early = w.tx([(w.coin(ink), CREATOR)], [U.tx_out(0, U.encode(U.APPROVE, item=name))])
+    w.block(early)
+    w.block(paper, pen, items=[dict(id=name, txid=txid(paper), vout=0, offset=0)])
+    w.block(w.tx([(w.coin(pen), CREATOR)], [U.tx_out(0, U.encode(U.APPROVE, item=name))]))
+    facts["approved by"] = [U.address(chain, who) for _, who in w.ix.approvals.get(name, [])] == [U.address(chain, creator)]
 
     # an auction on cat3, with a bid too low, and one accepted with its royalty
     w.block(say(U.encode(U.AUCTION, prev=three["prev"], vout=0, reserve=100 * unit, span=10, raise_bps=500, raise_min=0, extend=5, early=True), 6))

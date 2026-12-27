@@ -7,7 +7,7 @@
 The ÐMP mark is a Ð whose stem opens like a page of a shared book, with the gold stroke of the Ð bent
 into a check where the page folds: one signed order, verified by anyone.
 
-Like the spec, the mark is [CC0](../LICENSE). Use it to show that a marketplace, wallet or indexer
+Like the spec, the mark is [CC0](../../LICENSE). Use it to show that a marketplace, wallet or indexer
 reads and fills ÐMP orders. No permission is needed.
 
 | File | Use |

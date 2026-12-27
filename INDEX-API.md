@@ -91,7 +91,7 @@ only what it names.
 
 ## 4. Staying in step
 
-Events are `ask`, `cancel`, `sale`, `bid`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, in chain order, with a cursor `height:n`.
+Events are `ask`, `cancel`, `sale`, `bid`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, `approve`, in chain order, with a cursor `height:n`.
 
 **When blocks are undone**, events after that point are replaced. Keep the hash of the last block you handled. If `GET /block/{height}` gives another
 one, step back until they agree, drop what you had after it, and go on from `after={height}:999999`.

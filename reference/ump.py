@@ -11,13 +11,13 @@ constant time, so never use it with a real key."""
 import copy, hashlib, json, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dmp_binary import (P, N, G, _add, _mul, compress, sign_rs, recover, der, push, varint, lock_height, lock_field,
+from keys import (P, N, G, _add, _mul, compress, sign_rs, recover, der, push, varint, lock_height, lock_field,
                         b58check, b58check_decode)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHAINS = json.load(open(os.path.join(HERE, "..", "chains", "chains.json"), encoding="utf-8"))["chains"]
 CODE, VERSION = 0xD2, 2
-ASK, BID, AUCTION, EXCLUSIVE, FEE, PAID = 1, 2, 3, 4, 5, 6
+ASK, BID, AUCTION, EXCLUSIVE, FEE, PAID, APPROVE = 1, 2, 3, 4, 5, 6, 7
 SINGLE_ACP, ALL = 0x83, 0x01
 MAX_FEE_BPS, MAX_ROYALTY_BPS, MAX_AMOUNT = 2_000, 2_500, 2**63 - 1
 FINAL, NOT_FINAL = 0xFFFFFFFF, 0xFFFFFFFE
@@ -275,7 +275,7 @@ def _need(ok, why):
 
 
 def decode(kind, b):
-    size = {ASK: 78, BID: 78, AUCTION: 19, EXCLUSIVE: 72, PAID: 34}
+    size = {ASK: 78, BID: 78, AUCTION: 19, EXCLUSIVE: 72, PAID: 34, APPROVE: 34}
     if kind == FEE:
         _need(len(b) in (30, 42), "length")
         bps, k = struct.unpack("<H", b[7:9])[0], b[9]
@@ -299,6 +299,7 @@ def decode(kind, b):
     if kind == EXCLUSIVE:
         until, fee = struct.unpack("<IH", b[66:])
         return dict(seller=b[:33], agent=b[33:66], until=until, fee_bps=fee, script=exclusive_script(b[:33], b[33:66], until, fee))
+    if kind == APPROVE: return dict(item=f"{b[31::-1].hex()}i{struct.unpack('<H', b[32:])[0]}")
     return dict(sale=b[:32], input=struct.unpack("<H", b[32:])[0])
 
 
@@ -311,6 +312,7 @@ def encode(kind, **a):
     elif kind == FEE:
         k, h = kind_of(a["to"])
         b = ref() + struct.pack("<HB", a["fee_bps"], ("p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr").index(k)) + h
+    elif kind == APPROVE: t, n = a["item"].split("i"); b = bytes.fromhex(t)[::-1] + struct.pack("<H", int(n))
     else: b = a["sale"] + struct.pack("<H", a["input"])
     decode(kind, b)
     return carrier(kind, b)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference checker for ÐMP collection traits (collection-traits.md, draft registry revision 1.4).
+"""Reference checker for UMP collection traits (collection-traits.md, draft registry revision 1.4).
 
   collection_traits.py check vectors/collection_traits_vectors.json   # recompute and compare
   collection_traits.py gen vectors/collection_traits_vectors.json     # regenerate the vectors
@@ -136,7 +136,7 @@ def parse_ids_chunk(body: bytes) -> List[str]:
     try:
         if body[:1] == b"{":
             obj = json.loads(body.decode("utf-8"))
-            if obj.get("p") != "dmp" or obj.get("op") != "collection-chunk" or obj.get("v", "1.0") != "1.0":
+            if obj.get("p") != "ump" or obj.get("op") != "collection-chunk":
                 raise TraitsChunkError("not_a_member_chunk")
             ids = obj.get("ids")
         else:

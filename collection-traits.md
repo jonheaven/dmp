@@ -1,18 +1,13 @@
-# ÐMP Collection Traits (draft registry revision 1.4)
+# UMP collection traits (draft)
 
-**Status:** draft, not adopted, not implemented. Needs the owner's sign-off before any indexer
-reads it or any wallet writes it. **Activation:** a mainnet block height set at adoption (testnet and
-regtest from 0). A `traits` object or `patch.traits` in an op before that height is ignored.
+**Status:** draft, not live anywhere. Part of [UMP collections](collection-registry.md): it adds an optional `traits` field to a manifest, and never changes
+who is a member, who the creator is, or who owns what.
 
-Vectors: [`vectors/collection_traits_vectors.json`](vectors/collection_traits_vectors.json),
+Test cases: [`vectors/collection_traits_vectors.json`](vectors/collection_traits_vectors.json),
 checked by [`reference/collection_traits.py`](reference/collection_traits.py).
 
-Backward compatible: it adds optional fields to registry manifests (collection-registry.md) that
-older indexers ignore (MUST-005). Nothing about members, slugs, tiers or update chains changes: a
-manifest's member list and its update head resolve exactly as in 1.1 whatever its traits do.
-
-Traits ("Head: Wizard") put a collection's metadata on Dogecoin next to its member list. Today the
-traits of most Doginals collections live in a JSON file on a marketplace server. Whoever runs that
+Traits ("Head: Wizard") put a collection's metadata on the chain next to its member list. Today the
+traits of most collections live in a JSON file on a marketplace server. Whoever runs that
 server can edit or delete them, and nobody else can prove what they said last week. A trait table
 on chain is fixed at a block, and any indexer can rebuild it and check it against one SHA-256 root.
 
@@ -30,12 +25,12 @@ the chunks, and `unpack` gives the JSON back, checked against the root (§9).
 
 **Why not parent/child?** A child only counts as a child if its reveal spends the parent. Pieces
 inscribed in 2023–24 can never become children of anything. Old collections need a list that points
-at them from outside, and the 1.1 registry already is that list. Traits are a column on the same
+at them from outside, and the registry already is that list. Traits are a column on the same
 list.
 
 **Why not ord galleries?** Upstream ord has a native format for this: an inscription's properties
 (tag 17, optionally brotli under tag 19) can carry a gallery of items, each with a title and a map of
-traits. dogex already decodes it (`indexer/ord_properties.rs`). But on Doginals the ord tags ride
+traits. But on Doginals the ord tags ride
 after the last body chunk, in the final transaction's scriptSig, which holds about 1.4 KB. One
 gallery item is a 32-byte txid plus CBOR framing plus its traits (about 40 bytes before traits, and
 brotli does not shrink txids), so a gallery fits a few dozen pieces at best. A 10,000-piece
@@ -86,7 +81,7 @@ trimming. `Head` and `head` are two keys.
 
 ## 3. Trait chunks
 
-A trait chunk is an ordinary Doginals inscription. Wallets SHOULD use
+A trait chunk is an ordinary inscription. Wallets SHOULD use
 `text/plain;charset=utf-8`; indexers MUST NOT reject a chunk for its content type.
 
 There are two forms. A body that starts with the bytes `#codes` is a **code chunk** (§3.2); any other is read as a
@@ -220,16 +215,16 @@ Any valid `collection` manifest MAY carry, at the top level:
 | `source_sha256` | Optional. SHA-256 of the file the table was made from, so anybody who still has that file can compare. It proves nothing about who made the file or whether it was right. |
 
 `traits` sits outside `criteria` because it never decides membership. It is covered by the manifest
-`sig` like every other key (collection-registry.md §8). A `traits` object that breaks this table is
+approval like every other key (collection-registry.md §5). A `traits` object that breaks this table is
 `invalid` (`traits_malformed`) at once. That never makes the manifest invalid.
 
 ### 5.1 Updates
 
-A `collection-update` (collection-registry.md §7) MAY carry `patch.traits`: either an object as in
+A `collection-update` (collection-registry.md §8) MAY carry `patch.traits`: either an object as in
 §5, or `null`.
 
 **Traits never decide whether an update is accepted.** Acceptance, the head and `supersedes` follow
-collection-registry.md §7 alone. An update with a malformed `patch.traits` is still accepted and
+collection-registry.md §8 alone. An update with a malformed `patch.traits` is still accepted and
 still moves the head; only its table is invalid.
 
 Each manifest has at most one **current** table and at most one **pending** table:
@@ -268,8 +263,7 @@ indexer reaches the same status at the same height. `valid` and `invalid` are fi
 **Membership is not checked.** A table may hold rows for ids that are not members of its manifest. Such
 rows are inert: when a venue reads a piece's traits it uses only manifests whose member set, in force
 at that height, contains the piece (§7). Validity never depends on membership, because membership can
-change (list replacement, collection-registry.md §7.1), can include pieces inscribed later (parent
-mode), and in parent mode is allowed to differ between indexers (spec.md §9). This also lets one table
+change (list replacement, collection-registry.md §8.1). This also lets one table
 serve a collection and its sub-collections. An id in the id list with no row is the same: allowed, and not counted.
 
 **Implementation.** Chunks never change once complete. Indexers SHOULD cache each chunk's parse result
@@ -285,7 +279,7 @@ manifest whose member set at that height contains X and whose table has at least
 value for X (an all-empty row is not a row here, because the root does not commit to it). The piece's
 traits come from the first candidate in this order:
 
-1. tables on `verified` manifests before tables on `community` manifests (collection-registry.md §5);
+1. tables on `verified` manifests before tables on `community` manifests (collection-registry.md §6);
 2. then the earliest **installing op** by position.
 
 Ranking by the installing op, not the manifest, means a community publisher who rewrites a table with
@@ -349,7 +343,7 @@ code chunks and the `traits` object, reads them back, and prints the price. `unp
 - A code chunk of only empty rows is written with a label nobody uses (§3.2): `-<TAB>-`, then a `0` for each row.
 - **Compare before you sign.** The root proves nobody changed the table after it was published. It cannot say the
   marketplace's file was right. Creators should check it against their own files, and sign it with the wallet that makes
-  the manifest `verified` where they still have it (collection-registry.md §5).
+  the manifest `verified` where they still have it (collection-registry.md §6).
 
 **From ARCADE.** ARCADE's `arcade-collection` format came first with traits as value numbers beside each id. A root and
 its parts turn into this table directly: `id` is the id, `number` is `#`, and each value index is looked up in the part's
@@ -361,16 +355,14 @@ A gallery is still worth inscribing for a small, meaningful set: "the 86 Wizards
 picks, a trait showcase. It is native ord, so ord-based explorers show it as a gallery with each
 item's title and traits, and it can be a child of the collection's parent where one exists. It does
 not make anything a member of the collection and is not read by this spec. Keep one gallery under
-the final-transaction tag budget (a few dozen items) and build it with wowweb
-`encodeGalleryProperties` (which today writes titles only; traits would need adding to match ord's
-`Attributes.traits`).
+the final-transaction tag budget on Doginals (a few dozen items).
 
 ## 10. Security notes
 
-- **Squatting.** Anyone may sign and inscribe a community manifest for a collection that has none,
+- **Squatting.** Anyone may inscribe and approve a community manifest for a collection that has none,
   with whatever traits they like, and the earliest community table becomes the default. A creator's
   verified manifest beats it, but many old collections can never be verified: pieces minted straight
-  to buyers, with no parent and no majority inscriber (collection-registry.md §5). For those the first
+  to buyers, with no parent and no majority inscriber (collection-registry.md §6). For those the first
   community publisher keeps the default for as long as they do not rewrite it (§7). Venues MUST show
   the tier and signer and SHOULD let viewers switch tables. Publishing honest tables early for the
   collections people trade is the practical defence.
@@ -383,43 +375,13 @@ the final-transaction tag budget (a few dozen items) and build it with wowweb
   keys that differ only by case or by visually similar characters, but MUST NOT merge them.
 - **Reorgs** roll chunk completion, manifests, updates and table status back like any other inscription.
 
-## 11. Doge Council review
+## 11. Open question
 
-Written for revision 1.3, before code chunks.
+**Two forms.** Is one enough? Row chunks cost about 18 times as much for a full set, but read well for a few pieces. Nothing has been published in either
+form, so one can still go.
 
-Lenses only, drawn from each person's public record. These are not their words.
+## 12. Indexer checklist
 
-| Lens | Where it lands | Why |
-| --- | --- | --- |
-| Satoshi | For | Anyone with a node rebuilds the table and checks one hash. Status depends only on bytes and heights, never on who checks when. No server, no admin switch, no fee. Community tables are clearly someone's claim, not the creator's. |
-| Casey | For, with one note | One text shape, one root, fits in a paragraph. It does not replace ord's gallery format, which stays for small sets. The note: it is a new format, so keep it this small and never grow it. |
-| CZ | For | About 18 Ð for 10,000 pieces with 8 traits each is cheap enough to seed the top collections ourselves, and "your traits are on chain now" is a clean message to every project. Squatting is the user-safety risk; tier labels and a separate seeding key handle it. |
-| Elon | For | Trait pages and "86 Wizards" counts are what people screenshot. Nothing to install or learn. |
-| Vitalik | For | Credibly neutral: no venue or signer gets a special role, verified creators always win, no fork is needed. Ranking by installing op means nobody can squat early and swap the data later. |
-
-**Combined verdict:** adopt as a draft and pilot it on one collection. They disagree on one point:
-Casey would rather not add any format, and the others want full traits on chain. Casey loses on
-this, because galleries physically cannot hold a 10k set on Doginals (§1). The other side gives
-ground too: the format is frozen at this size and galleries keep the small-set role.
-Doge-coded: open to anyone, free to read, no fee, creators always keep the final say.
-
-## 12. Open questions for sign-off
-
-1. **Two forms.** Is one enough? Row chunks cost about 18 times as much for a full set. They stay in this draft because
-   they were in 1.3 and read well for a few pieces. Nothing has been published in either form, so one can still go.
-2. **Seeding.** Do we (doginals.lol) publish community tables for the top doggy.market collections?
-   They must be signed by a key that inscribed none of the pieces (§10), not the studio inscriber.
-   Spending treasury DOGE needs the owner's OK. Rough cost ≈ 1 Ð per 10,000 pieces with code chunks,
-   plus ≈ 8.6 Ð per 10,000 members not yet registered.
-3. **Pilot.** Doginal Dogs first? The site already bundles a 10,000-row trait file for it, so the table
-   can be checked against a known source before anything else is published.
-4. **Activation height.** Picked at adoption, after vectors and the dogex reader exist.
-5. **Announce.** The manifest's `description` and `links` can point at a page that explains the table.
-   Do we also post a TagTube note per collection?
-
-## 13. Indexer checklist
-
-- [ ] Rules only from the activation height.
 - [ ] Strict UTF-8; forbidden code points; split on `0x0A` and `0x09` only, keeping empty fields; one
       optional trailing LF; header + at least one row; every §2 limit.
 - [ ] Code chunks: position, numbers line, labels, one or two digits by the number of labels, equal rows in every line.
