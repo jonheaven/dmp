@@ -1,14 +1,15 @@
 # Launch Draft Summary
 
-## Draft: exclusive listings (2026-12-26)
+## Draft: UMP, the same order book on every chain (2026-12-26)
 
-Draft for review, not adopted, not implemented, not yet tried on testnet. No rule changes: open listings stay the default.
+Draft for review, not live anywhere. ÐMP's Dogecoin orders do not change.
 
-[exclusive-listing.md](exclusive-listing.md) answers "can a venue act like a realtor?". The dog moves to an address where a
-sale needs the seller's signature and the agent's, and the agent signs only a finished sale that pays everyone. After a
-fixed date the seller can take the dog back alone. The agent cannot take the dog, and a buyer cannot leave out the fees. It
-covers sales from that address, not every later resale. `reference/exclusive_listing.py check` signs a sale and tries to
-cheat it.
+- **[UMP.md](UMP.md)**: version 2 of the 80-byte order, the same on 21 networks listed in [chains/chains.json](chains/chains.json). SegWit and Taproot
+  addresses, amounts that fit any coin's price, and one rule for the price: the lowest one signed that still works.
+- **Exclusive listings** (§7): a market or creator signs each sale too, so fees can't be dropped. The listing is on the chain for all to see.
+- **Unpaid fees** (§9): what a sale skipped is counted against the item, shown with every listing, and can be paid or let go on the chain.
+- **[INDEX-API.md](INDEX-API.md)**: one call per page of a market, and a working index in `reference/ump_index.py`.
+- Checked: 374 signed transactions, honest and cheating, through node code (`tools/ump-consensus`). No sale on a live network yet.
 
 ## Draft registry revision 1.4: compact traits (2026-12-26)
 
