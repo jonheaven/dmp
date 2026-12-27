@@ -33,9 +33,9 @@ only what it names.
 
 | Call | Options |
 | --- | --- |
-| `GET /status` | height, block, number listed, `digest` of the whole book |
+| `GET /status` | height, block, number listed, `digest` of the whole book, `starts` (first block whose orders count) and `open` (whether it is reached) |
 | `GET /market`, `/market/{collection}` | `limit`, `after`, `unpaid=none` |
-| `GET /listings` | `collection`, `seller`, `unpaid=none`, `limit`, `after`. Cheapest first |
+| `GET /listings` | `collection`, `seller`, `unpaid=none`, `limit`, `after`. Cheapest first. A coin with several items is listed once, and in the collection of each |
 | `GET /listing/{id}` | 404 when not listed |
 | `POST /items` | `{"ids": [...]}`, 1 to 500 |
 | `GET /item/{id}` | |
@@ -62,7 +62,7 @@ only what it names.
   "price": "436800",
   "dues": [{ "for": "royalty", "to": "bc1p…", "script": "5120…", "amount": "21840" }],
   "total": "458640",
-  "unpaid": [{ "for": "royalty", "to": "bc1p…", "script": "5120…", "amount": "…", "left": "…", "sale": "txid", "input": 1, "height": 1005 }],
+  "unpaid": [{ "item": "…i0", "for": "royalty", "to": "bc1p…", "script": "5120…", "amount": "…", "left": "…", "sale": "txid", "input": 1, "height": 1005 }],
   "unpaid_total": "0",
   "seller": "bc1p…", "height": 1003, "carrier": "txid",
   "exclusive": null,
@@ -72,7 +72,7 @@ only what it names.
             "signature": "…83", "key": "…" } }
 ```
 
-`price` is what the seller gets. `total` adds this sale's fees. `unpaid` is left from earlier sales and is **not** in `total`: show it next to it.
+`price` is what the seller gets. `total` adds this sale's fees. `unpaid` is left from earlier sales of any item on the coin and is **not** in `total`: show it next to it.
 
 **To buy:**
 
@@ -92,6 +92,7 @@ only what it names.
 ## 4. Staying in step
 
 Events are `ask`, `cancel`, `sale`, `bid`, `auction`, `venue_fee`, `fee_paid`, `fee_waived`, `approve`, in chain order, with a cursor `height:n`.
+`items` lists everything the event is about: a sale of a coin with several items is one event, with one price, and is found by each of them.
 
 **When blocks are undone**, events after that point are replaced. Keep the hash of the last block you handled. If `GET /block/{height}` gives another
 one, step back until they agree, drop what you had after it, and go on from `after={height}:999999`.

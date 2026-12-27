@@ -136,10 +136,10 @@ def consensus_cases():
 
 # ── a small made-up chain, told block by block ────────────────────────────────────────────────
 class Chain:
-    def __init__(self, chain):
+    def __init__(self, chain, starts=0):
         self.chain, self.height, self.n, self.told = chain, 1_000, 0, []
         self.royalty = (U.key_script(best(chain), CREATOR), 500)
-        self.ix = Index(chain, {"cats": dict(members={"cat1i0", "cat2i0", "cat3i0"}, royalty=self.royalty)})
+        self.ix = Index(chain, {"cats": dict(members={"cat1i0", "cat2i0", "cat3i0"}, royalty=self.royalty)}, starts)
         self.time = U.CHAINS[chain].get("tx_time")
 
     def tx(self, ins, outs, sign=True, **k):
@@ -266,6 +266,77 @@ def story(chain):
     return w.ix, facts
 
 
+def start_cases():
+    """An order counts from the chain's start height on. One that came before never does, and has to be sent again."""
+    out = []
+    for starts in (1_002, 1_003, 1_004):
+        w = Chain("doge", starts); s = U.key_script("p2pkh", SELLER)
+        cat, a, b = w.mint(10**8, s), w.mint(10**7, s), w.mint(10**7, s)
+        w.block(cat, a, b, items=[dict(id="cat1i0", txid=txid(cat), vout=0, offset=0)])
+        seen = []
+        for coin_, net in ((a, 10**9), (b, 2 * 10**9)):
+            w.block(w.tx([(w.coin(coin_), SELLER)], [U.tx_out(0, make_ask("doge", w.coin(cat), net))]))
+            x = w.ix.live_ask((txid(cat), 0)); seen.append(x and str(x["net"]))
+        out.append([starts, seen])
+    return dict(orders_at=[1_002, 1_003], price_after_each=out, starts={c: p["starts"] for c, p in U.CHAINS.items()})
+
+
+def bundle_case():
+    """A worthless item in front of a collection's piece on the same coin hides neither its royalty nor what is unpaid on it."""
+    w, s, b = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER)
+    coin_, note, money, more = w.mint(10**8, s), w.mint(10**7, s), w.mint(5 * 10**9, b), w.mint(10**7, b)
+    w.block(coin_, note, money, more, items=[dict(id="junki0", txid=txid(coin_), vout=0, offset=0), dict(id="cat1i0", txid=txid(coin_), vout=0, offset=1000)])
+    c = w.coin(coin_)
+    w.block(w.tx([(w.coin(note), SELLER)], [U.tx_out(0, make_ask("doge", c, 10**9))]))
+    first = w.ix.answer("/listing/junki0")[1]
+    t, _ = fill("doge", c, w.ix.live_ask((c["prev"], 0)), None, [w.coin(money)], b, U.dues("doge", 10**9, w.royalty), drop="royalty")
+    w.block(t)
+    again = dict(prev=txid(t), vout=2, value=10**8, script=b)
+    w.block(w.tx([(w.coin(more), BUYER)], [U.tx_out(0, make_ask("doge", again, 10**9, d=BUYER))]))
+    then = w.ix.answer("/listing/junki0")[1]
+    return dict(named=first["item"], also=first["also_on_coin"], dues=[[d["for"], d["amount"]] for d in first["dues"]],
+                unpaid_when_listed_again=[[u["item"], u["for"], u["left"]] for u in then["unpaid"]],
+                shown_with_unpaid_none=len(w.ix.answer("/listings?unpaid=none")[1]["listings"]))
+
+
+def spent_bid_case():
+    """A bid whose coin was already spent when it came: it counts, and it can't win."""
+    w, s, b = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER)
+    item, note, m1, m2 = w.mint(10**7, s), w.mint(10**7, s), w.mint(10**10, b), w.mint(10**10, b)
+    w.block(item, note, m1, m2, items=[dict(id="cat1i0", txid=txid(item), vout=0, offset=0)])
+    c, out = w.coin(item), []
+    w.block(w.tx([(w.coin(note), SELLER)], [U.tx_out(0, U.encode(U.AUCTION, prev=c["prev"], vout=0, reserve=10**8, span=50, raise_bps=0, raise_min=0, extend=0, early=False))]))
+    for m, price, spend in ((m1, 2 * 10**9, False), (m2, 3 * 10**9, True)):
+        a = w.tx([(w.coin(m), BUYER)], [U.tx_out(price + 10**7, b), U.tx_out(10**7, b)])
+        w.block(a)
+        k, two = w.coin(a), w.coin(a, 1)
+        if spend: w.block(w.tx([(k, BUYER)], [U.tx_out(price, b)]))
+        w.block(w.tx([(two, BUYER)], [U.tx_out(0, make_bid("doge", c, k, price))]))
+        z = w.ix.answer("/auctions")[1]["auctions"][0]
+        out.append([z["counted"], z["top"]["price"], len(w.ix.answer("/bids/cat1i0")[1]["bids"])])
+    return out
+
+
+def split_cases():
+    """Two items on one coin, and the seller keeps one: only what leaves the seller is sold and owes."""
+    out = []
+    for kept in ("junki0", "cat1i0", None):
+        w, s, b = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER)
+        coin_, note, money = w.mint(10**8, s), w.mint(10**7, s), w.mint(2 * 10**9, b)
+        w.block(coin_, note, money, items=[dict(id="junki0", txid=txid(coin_), vout=0, offset=0), dict(id="cat1i0", txid=txid(coin_), vout=0, offset=5 * 10**7)])
+        c, m = w.coin(coin_), w.coin(money)
+        w.block(w.tx([(w.coin(note), SELLER)], [U.tx_out(0, make_ask("doge", c, 10**9))]))
+        a = w.ix.live_ask((c["prev"], 0))
+        shown_in = [r["item"] for r in w.ix.answer("/market/cats")[1]["listings"]]   # named by the junk, listed with the cats too
+        halves = [U.tx_out(5 * 10**7, s if kept == i else b) for i in ("junki0", "cat1i0")]
+        t = dict(version=1, locktime=0, ins=[U.tx_in(m["prev"], 0), U.tx_in(c["prev"], 0)], outs=[U.tx_out(10**9, b), U.tx_out(10**9, s)] + halves)
+        finish("doge", t, [m, c], c, a, None)
+        w.block(t)
+        e = [e for e in w.ix.answer("/sales")[1]["events"]]
+        out.append(dict(kept=kept, listed_with_cats=shown_in, sold=[x["items"] for x in e], found=len(w.ix.answer("/sales?item=cat1i0")[1]["events"]), unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
+    return out
+
+
 def void_cases():
     chain, s = "btc", U.key_script("p2tr", SELLER)
     item = coin("void item", 546, s)
@@ -307,7 +378,7 @@ def gen():
                          sales=[dict(name=n, ok=ok, txid=shown(txid(t))) for n, t, _, ok in sales])
     amounts = [0, 1, 546, 2**28 - 1, 2_684_354_600, 420_690_000_000, 10**18]
     return dict(spec="UMP.md (draft)", note="Test keys are 11 to 16. tools/ump-consensus runs each sale through node code.",
-                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), chains=chains,
+                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), start=start_cases(), bundle=bundle_case(), split=split_cases(), spent_bid=spent_bid_case(), chains=chains,
                 stories={c: story(c)[1] for c in ("doge", "btc", "lky", "wjk", "kot")})
 
 
@@ -316,7 +387,7 @@ def main(argv):
         json.dump(gen(), open(argv[2], "w", encoding="utf-8", newline="\n"), indent=1); return 0
     if len(argv) == 3 and argv[1] == "check":
         want, got = json.load(open(argv[2], encoding="utf-8")), json.loads(json.dumps(gen()))
-        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void")]
+        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void", "start", "bundle", "split", "spent_bid")]
         for name, ok in rows:
             if not ok: print("DIFFERS:", name)
         print(f"{sum(ok for _, ok in rows)}/{len(rows)} groups ok"); return 0 if all(ok for _, ok in rows) else 1

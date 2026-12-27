@@ -108,6 +108,141 @@
    "void: seller is the agent"
   ]
  ],
+ "start": {
+  "orders_at": [
+   1002,
+   1003
+  ],
+  "price_after_each": [
+   [
+    1002,
+    [
+     "1000000000",
+     "1000000000"
+    ]
+   ],
+   [
+    1003,
+    [
+     null,
+     "2000000000"
+    ]
+   ],
+   [
+    1004,
+    [
+     null,
+     null
+    ]
+   ]
+  ],
+  "starts": {
+   "doge": 6516000,
+   "btc": null,
+   "ltc": null,
+   "pep": null,
+   "dgb": null,
+   "bel": null,
+   "jkc": null,
+   "lky": null,
+   "flop": null,
+   "shic": null,
+   "wjk": null,
+   "kot": null,
+   "arc": null,
+   "dogetest": 0,
+   "btctest": 0,
+   "ltctest": 0,
+   "peptest": 0,
+   "dgbtest": 0,
+   "arctest": 0,
+   "pepregtest": 0,
+   "ltcregtest": 0
+  }
+ },
+ "bundle": {
+  "named": "junki0",
+  "also": [
+   "cat1i0"
+  ],
+  "dues": [
+   [
+    "royalty",
+    "50000000"
+   ]
+  ],
+  "unpaid_when_listed_again": [
+   [
+    "cat1i0",
+    "royalty",
+    "50000000"
+   ]
+  ],
+  "shown_with_unpaid_none": 0
+ },
+ "split": [
+  {
+   "kept": "junki0",
+   "listed_with_cats": [
+    "junki0"
+   ],
+   "sold": [
+    [
+     "cat1i0"
+    ]
+   ],
+   "found": 1,
+   "unpaid": {
+    "junki0": "0",
+    "cat1i0": "50000000"
+   }
+  },
+  {
+   "kept": "cat1i0",
+   "listed_with_cats": [
+    "junki0"
+   ],
+   "sold": [
+    [
+     "junki0"
+    ]
+   ],
+   "found": 0,
+   "unpaid": {
+    "junki0": "0",
+    "cat1i0": "0"
+   }
+  },
+  {
+   "kept": null,
+   "listed_with_cats": [
+    "junki0"
+   ],
+   "sold": [
+    [
+     "junki0",
+     "cat1i0"
+    ]
+   ],
+   "found": 1,
+   "unpaid": {
+    "junki0": "0",
+    "cat1i0": "50000000"
+   }
+  }
+ ],
+ "spent_bid": [
+  [
+   1,
+   "2000000000",
+   1
+  ],
+  [
+   2,
+   "2000000000",
+   1
+  ]
+ ],
  "chains": {
   "doge": {
    "orders": [
