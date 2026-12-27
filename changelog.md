@@ -1,5 +1,15 @@
 # Launch Draft Summary
 
+## Draft: exclusive listings (2026-12-26)
+
+Draft for review, not adopted, not implemented, not yet tried on testnet. No rule changes: open listings stay the default.
+
+[exclusive-listing.md](exclusive-listing.md) answers "can a venue act like a realtor?". The dog moves to an address where a
+sale needs the seller's signature and the agent's, and the agent signs only a finished sale that pays everyone. After a
+fixed date the seller can take the dog back alone. The agent cannot take the dog, and a buyer cannot leave out the fees. It
+covers sales from that address, not every later resale. `reference/exclusive_listing.py check` signs a sale and tries to
+cheat it.
+
 ## Draft registry revision 1.4: compact traits (2026-12-26)
 
 Still a draft: not adopted, not implemented. No order, manifest or member rule changes, and every 1.3 test case gives the
