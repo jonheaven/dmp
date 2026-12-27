@@ -55,7 +55,7 @@ python3 reference/collection_traits.py check vectors/collection_traits_vectors.j
 | [reference/](reference/) | The rules as code, and a working index |
 | [vectors/](vectors/) | Test cases with the right answers, for your own code |
 | [tools/ump-consensus/](tools/ump-consensus/) | Runs every signed sale through node code |
-| [archive/](archive/README.md) | ÐMP, the Dogecoin-only version UMP grew from. Don't build on it |
+| [archive/](archive/README.md) | ÐMP's drafts: the same protocol when it was for Dogecoin only. Don't build on them |
 
 ## Where this came from
 

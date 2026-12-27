@@ -4,8 +4,8 @@ One open order book format for inscriptions, for every chain that works like Bit
 chain, in that chain's coin: UMP is not a bridge or a swap. It is Jon Heaven's
 [ÐMP](archive/README.md), which was for Dogecoin only, adapted to the whole family.
 
-**Status:** draft, 2026-12-26. No sale has been made with it yet. On Dogecoin it starts at block 6,516,000, for testing (§2). It takes
-the place of ÐMP on Dogecoin too; ÐMP's own orders (version 1) are not UMP orders.
+**Status:** draft, 2026-12-26. No sale has been made with it yet. On Dogecoin it starts at block 6,516,000, for testing (§2). It is
+ÐMP under a name that fits every chain. ÐMP's draft orders, all from before block 6,516,000, don't count.
 
 **In short.** A seller signs "this coin in, this much paid to me" and puts the signature on the chain in one 80-byte
 OP_RETURN. Anybody can read it, check it, and finish the sale. There is no company, server, token or contract in the middle.
@@ -72,8 +72,8 @@ A start height decides what an index shows. It can't stop a signature: from the 
 
 ### 3.1 The carrier
 
-An order is the **first** OP_RETURN of a transaction, exactly `6a <push> d2 <2k> <body>`: one push in its shortest form, 3 to
-80 bytes, nothing after it. `d2` is ÐMP's code, `2` this version, `k` the kind. Anything else is not an order. An order
+An order is the **first** OP_RETURN of a transaction, exactly `6a <push> d2 <1k> <body>`: one push in its shortest form, 3 to
+80 bytes, nothing after it. `d2` is ÐMP's code, `1` this version, `k` the kind. Anything else is not an order. An order
 that breaks a rule below is **void**: it is skipped and changes nothing.
 
 | k | Kind | Body |
@@ -179,9 +179,10 @@ an empty coin and take the money. A bid therefore always names one item. An offe
 
 - It names the collection by its manifest. The coin is `A:0`, as in a bid: the carrier's input 0 spends an output of `A` that isn't output 0, has **exactly
   the script of `A:0`**, and is signed as in §3.4. So nobody can offer with somebody else's coin.
-- It counts if `A:0` is unspent when it comes, is worth at least `price`, and is at a kind of address that can hold an item here. `price` is at least `min_output`. Flag 1: the royalty
+- It counts if `A:0` is worth at least `price`, and is at a kind of address that can hold an item here. `price` is at least `min_output`. Flag 1: the royalty
   comes out of the price, as in a bid. Other flags are void.
-- A newer offer from the same coin for the same collection takes its place. It ends when the coin is spent, which is how to withdraw it.
+- A newer offer from the same coin for the same collection takes its place. It ends when the coin is spent, which is how to withdraw it. As with bids, whether
+  the coin is unspent is asked when the offer is shown, not when it comes.
 - It is shown while the collection is `verified`, and with flag 1 only if there is a royalty.
 
 **How an owner takes it:**

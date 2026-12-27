@@ -220,8 +220,8 @@ class Index:
         elif kind == U.OFFER:
             i = t["ins"][0]
             pays = (i["prev"], 0)
-            if not first or not i["vout"] or pays not in self.coins: return
-            U.read_offer(self.chain, d, self.coins[pays], U.sender(t, first))
+            if not first or not i["vout"] or pays not in self.made: return
+            U.read_offer(self.chain, d, self.made[pays], U.sender(t, first))
             self.offers.setdefault(pays, {})[d["collection"]] = dict(d, height=h, carrier=me)      # a newer one takes its place
             n = self.events[-1]["n"] + 1 if self.events and self.events[-1]["height"] == h else 0
             self.events.append(dict(height=h, n=n, event="offer", item=None, items=[], collection=d["collection"], price=d["price"],
@@ -326,7 +326,7 @@ class Index:
     def live_offers(self, collection=None):
         """Offers on verified collections whose coin is unspent, highest first, then oldest. A promise, not a bid (UMP.md §6.1)."""
         rows = [(-o["price"], o["height"], shown(o["carrier"]), coin, c) for coin, by in self.offers.items() for c, o in by.items()
-                if c in self.collections and collection in (None, c) and (not o["royalty"] or self.collections[c]["royalty"])]
+                if coin in self.coins and c in self.collections and collection in (None, c) and (not o["royalty"] or self.collections[c]["royalty"])]
         return [self.offer_row(coin, c) for *_, coin, c in sorted(rows)]
 
     def offer_row(self, coin, collection):

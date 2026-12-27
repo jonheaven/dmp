@@ -324,7 +324,7 @@ def offer_case():
     w.ix.collections = {cats: dict(members={"cat1i0", "cat2i0"}, royalty=w.royalty)}
     one, two, money = w.mint(10**7, s), w.mint(10**7, s), w.mint(10**11, b)
     w.block(one, two, money, items=[dict(id=f"cat{n + 1}i0", txid=txid(t), vout=0, offset=0) for n, t in enumerate((one, two))])
-    a = w.tx([(w.coin(money), BUYER)], [U.tx_out(501 * 10**8, b)] + [U.tx_out(10**7, b) for _ in range(5)] + [U.tx_out(10**7, th)])
+    a = w.tx([(w.coin(money), BUYER)], [U.tx_out(501 * 10**8, b)] + [U.tx_out(10**7, b) for _ in range(5)] + [U.tx_out(10**7, th), U.tx_out(10**7, b)])
     w.block(a)
     pay, one, two = w.coin(a), w.coin(one), w.coin(two)
 
@@ -355,6 +355,9 @@ def offer_case():
     facts["sold"] = [[e["how"], e["item"], e["price"]] for e in w.ix.answer("/sales")[1]["events"]]
     facts["the coin is spent: offers and bids are over"] = [seen(), w.ix.answer("/bids/cat2i0")[1]["bids"]]
     facts["events"] = [[e["event"], e["price"]] for e in w.ix.answer("/activity?collection=" + cats)[1]["events"]]
+    say(7, offer(cats, 300))
+    facts["one that comes after its coin is spent"] = seen()
+    w.ix.undo()
     w.ix.undo()
     facts["undone"] = w.ix.answer("/offers")[1]["offers"] == before
     raw = body(offer(cats, 500))[1]
@@ -410,7 +413,7 @@ def void_cases():
         ["a byte after it", sent(good + b"\0")],
         ["a longer push than needed", sent(b"\x6a\x4d" + U.struct.pack("<H", len(data)) + data)],
         ["a push that says more than there is", sent(good[:-1])],
-        ["version 1 (ÐMP on Dogecoin)", sent(good.replace(b"\xd2\x21", b"\xd2\x11", 1))],
+        ["version 2", sent(good.replace(b"\xd2\x11", b"\xd2\x21", 1))],
         ["fee over the cap", try_(lambda: U.decode(U.FEE, item["prev"][:6] + b"\0" + U.struct.pack("<HB", 2001, 0) + b"\1" * 20)["fee_bps"])],
         ["seller as own agent", try_(lambda: U.exclusive_script(U.pub(1), U.pub(1), 100, 0).hex())],
     ]

@@ -16,7 +16,7 @@ from keys import (P, N, G, _add, _mul, compress, sign_rs, recover, der, push, va
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHAINS = json.load(open(os.path.join(HERE, "..", "chains", "chains.json"), encoding="utf-8"))["chains"]
-CODE, VERSION = 0xD2, 2
+CODE, VERSION = 0xD2, 1
 ASK, BID, AUCTION, EXCLUSIVE, FEE, PAID, APPROVE, OFFER = 1, 2, 3, 4, 5, 6, 7, 8
 SINGLE_ACP, ALL = 0x83, 0x01
 MAX_FEE_BPS, MAX_ROYALTY_BPS, MAX_AMOUNT = 2_000, 2_500, 2**63 - 1

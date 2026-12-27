@@ -86,9 +86,11 @@ def localized(v, key=None):
 class Net:
     def __init__(self): self.ix, self.plain, self.born, self.ids, self.same, self.apart = None, None, [], {}, 0, []
 
-    def mine(self, n=1):
-        for h in rpc("generate", n): self.read(h)
-        if OTHER: self.compare()
+    def mine(self, n=1, each=True):
+        """Mines n blocks and compares after every one. each=False: only after the last, for a chain that has to grow past another first."""
+        for _ in range(n if each else 1):
+            for h in rpc("generate", 1 if each else n): self.read(h)
+            if OTHER: self.compare()
 
     def compare(self):
         """Asks both indexes the same things, once the other has read the last block."""
@@ -308,7 +310,7 @@ def run():
         rpc("invalidateblock", hashes[-12])
         for ix in (w.ix, w.plain):
             while ix.height > tip - 12: ix.undo()
-        w.mine(13); check("12 blocks replaced: both follow", not w.apart)
+        w.mine(13, each=False); check("12 blocks replaced: both follow", not w.apart)
         check(f"the other index gave the same {w.same} answers", not w.apart, f"different: {sorted(set(w.apart))[:12]}" if w.apart else "")
 
 

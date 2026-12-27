@@ -4,6 +4,7 @@
 
 ## Draft (2026-12-26)
 
+- **Orders are version 1** (`d2 1k`). ÐMP never launched, so this is still its first version. Draft orders written as `d2 2k` don't count.
 - **Offers on a whole collection** (UMP.md §6.1): the new kind 8, a 41-byte notice that one coin stands behind bids on many items, so every market can show it. New call `/offers`.
 - **ÐMP becomes UMP**, one protocol for the whole family of chains, Dogecoin included. Nobody but its authors and testers used ÐMP, so there is no second
   format to support. The old version is in [archive/](archive/README.md).
@@ -18,7 +19,7 @@
 - **UMP.md stands alone**: item movement, timed asks and auctions are written out in it.
 - **Collections on every chain** ([collection-registry.md](collection-registry.md)): a creator approves a manifest with a small transaction, the new kind 7,
   in place of a Dogecoin signed message.
-- **[UMP.md](UMP.md)**: version 2 of the 80-byte order, on 21 networks. SegWit and Taproot, amounts that fit any coin's price, and one rule for the price:
+- **[UMP.md](UMP.md)**: the 80-byte order, on 21 networks. SegWit and Taproot, amounts that fit any coin's price, and one rule for the price:
   the lowest one signed that still works.
 - **Exclusive listings** (§7) and **unpaid fees** (§9).
 - **[INDEX-API.md](INDEX-API.md)** and a working index.

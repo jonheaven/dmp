@@ -42,8 +42,8 @@ def carrier():
             o=[r for v in w.ix.owed.values() for r in v]; r=R.choice(o) if o else dict(sale=b"\1"*32,input=0); s=U.encode(U.PAID,sale=r["sale"],input=r["input"])
         elif k==7: s=U.encode(U.APPROVE,item=R.choice(["cat1i0".replace("cat1","a"*64),"b"*64+"i65535"]))
         elif k==8: s=U.encode(U.OFFER,collection=DOGS,price=R.choice([1,10,40])*unit,royalty=R.random()<.5)
-        else: s=b"\x6a"+U.push(bytes([0xd2,0x20|R.randrange(16)])+R.randbytes(R.choice([0,1,19,30,34,39,42,72,78])))
-    except Exception as e: s=b"\x6a"+U.push(b"\xd2\x21"+R.randbytes(78))
+        else: s=b"\x6a"+U.push(bytes([0xd2,0x10|R.randrange(16)])+R.randbytes(R.choice([0,1,19,30,34,39,42,72,78])))
+    except Exception as e: s=b"\x6a"+U.push(b"\xd2\x11"+R.randbytes(78))
     if R.random()<.35:
         b=bytearray(s)
         for _ in range(R.randrange(1,4)): b[R.randrange(len(b))]=R.randrange(256)
