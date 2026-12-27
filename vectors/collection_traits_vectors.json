@@ -2918,6 +2918,97 @@
     "ok": false,
     "error": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0: listed twice"
    }
+  },
+  {
+   "name": "refused: a number on some pieces only",
+   "metadata": [
+    {
+     "id": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0",
+     "number": 7,
+     "attributes": [
+      {
+       "trait_type": "Hat",
+       "value": "A"
+      }
+     ]
+    },
+    {
+     "id": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0",
+     "attributes": [
+      {
+       "trait_type": "Hat",
+       "value": "B"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "ok": false,
+    "error": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0: no number, but other pieces have one; number every piece or none"
+   }
+  },
+  {
+   "name": "numbers in some names only: every name is kept whole",
+   "metadata": [
+    {
+     "id": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0",
+     "name": "Doge #1"
+    },
+    {
+     "id": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0",
+     "name": "The King"
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "traits_root": "14b84332293379d58caef6621e3862fb3e17a1b896b1821653b742380275aaf2",
+    "piece_name": null,
+    "code_chunks_hex": [
+     "23636f64657309300a4e616d6509446f676520233109546865204b696e670a32310a"
+    ],
+    "metadata": [
+     {
+      "id": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0",
+      "name": "The King",
+      "attributes": []
+     },
+     {
+      "id": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0",
+      "name": "Doge #1",
+      "attributes": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "pieces with nothing at all",
+   "metadata": [
+    {
+     "id": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0"
+    },
+    {
+     "id": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0",
+     "attributes": []
+    }
+   ],
+   "expect": {
+    "ok": true,
+    "traits_root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "piece_name": null,
+    "code_chunks_hex": [
+     "23636f64657309300a2d092d0a30300a"
+    ],
+    "metadata": [
+     {
+      "id": "202f60e9e5446e90bb0c3c9bcbc0fc3805d3f2912631967d176fee3004bda9d1i0",
+      "attributes": []
+     },
+     {
+      "id": "bfe6d3eadfbdb8bda42b4871b66f955023a32a808580725ab28f992a60e4b126i0",
+      "attributes": []
+     }
+    ]
+   }
   }
  ],
  "cost": {

@@ -51,7 +51,9 @@ only what it names.
 - **Pages.** Pass `next` back as `after`. `limit` is 50 (100 for events), at most 500. `next` is null on the last page of listings; events
   always give a cursor, and `more` says whether to ask again now.
 - **Caching.** The ETag is the tip's hash. Send `If-None-Match` and get an empty 304 until there is a new block.
-- **Errors** are 400 or 404 with `{"error": "…"}`. Any origin may read, no key needed.
+- **Errors** are 400, 404 or 413 with `{"error": "…"}`.
+- **Web pages** on any site may call it, no key needed. An index MUST answer `OPTIONS` (browsers ask before `POST /items` and
+  `If-None-Match`), allow the headers `Content-Type` and `If-None-Match`, and expose `ETag`.
 
 ## 3. A listing
 

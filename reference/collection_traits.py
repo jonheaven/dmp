@@ -253,6 +253,8 @@ def _codes_body(first: int, rows: List[Dict[str, str]], keys: List[str]) -> byte
         nums = [code[r[k]] if r.get(k) else 0 for r in rows]
         lines += ["\t".join([k] + labels),
                   "".join(DIGITS[n] if len(labels) <= 63 else DIGITS[n // 64] + DIGITS[n % 64] for n in nums)]
+    if len(lines) == 1:  # only empty rows: a label nobody uses, so that the chunk still says how many
+        lines += ["-\t-", "0" * len(rows)]
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
@@ -500,6 +502,7 @@ def table_from_metadata(data: Any) -> Tuple[Table, List[str], List[str], Optiona
     table: Table = {}
     keys: List[str] = []
     names: Dict[str, str] = {}
+    given = False  # a number field, not one read from a name
     for n, item in enumerate(data):
         meta = item.get("meta") if isinstance(item.get("meta"), dict) else {}
         pid = next((item[f] for f in ID_FIELDS if isinstance(item.get(f), str)), None)
@@ -528,6 +531,7 @@ def table_from_metadata(data: Any) -> Tuple[Table, List[str], List[str], Optiona
         name = item.get("name", meta.get("name"))
         number = next((item[f] for f in ("number", "edition") if isinstance(item.get(f), int)
                        and not isinstance(item[f], bool)), None)
+        given = given or number is not None
         if number is None and isinstance(name, str) and EDITION_NAME.fullmatch(name):
             number = int(EDITION_NAME.fullmatch(name)[1])
         if number is not None:
@@ -538,6 +542,9 @@ def table_from_metadata(data: Any) -> Tuple[Table, List[str], List[str], Optiona
             names[pid] = name
         table[pid] = pairs
     numbered = [p[NUMBER_KEY] for p in table.values() if NUMBER_KEY in p]
+    if given and len(numbered) != len(table):
+        missing = next(i for i, p in table.items() if NUMBER_KEY not in p)
+        raise ValueError(f"{missing}: no number, but other pieces have one; number every piece or none")
     if len(numbered) != len(table) or len(set(numbered)) != len(numbered):
         for p in table.values():  # not one number each: they are left out, and names are kept whole below
             p.pop(NUMBER_KEY, None)
@@ -728,6 +735,11 @@ def _import_cases() -> List[Dict[str, Any]]:
         {"name": "refused: a line break in a value", "metadata": [{"id": i[0], "attributes": at(Hat="A\nB")}]},
         {"name": "refused: no inscription id", "metadata": [{"name": "Doge #1", "attributes": []}]},
         {"name": "refused: a piece listed twice", "metadata": [{"id": i[0]}, {"id": i[0]}]},
+        {"name": "refused: a number on some pieces only", "metadata": [
+            {"id": i[0], "number": 7, "attributes": at(Hat="A")}, {"id": i[1], "attributes": at(Hat="B")}]},
+        {"name": "numbers in some names only: every name is kept whole", "metadata": [
+            {"id": i[0], "name": "Doge #1"}, {"id": i[1], "name": "The King"}]},
+        {"name": "pieces with nothing at all", "metadata": [{"id": i[0]}, {"id": i[1], "attributes": []}]},
     ]
     for c in cases:
         c["expect"] = _import_result(c["metadata"])
