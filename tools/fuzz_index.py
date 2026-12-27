@@ -127,11 +127,12 @@ from collections import Counter
 print(chain,seed,"blocks",n,"undo tests",und,dict(Counter(e["event"] for e in w.ix.events)),"PROBLEMS",crashes)
 if most:
     from ump_index import Index
-    seen=[dict(name=name,blocks=record(x.told,Index(chain,{"cats":dict(members={"cat1i0","cat2i0","cat3i0"},royalty=x.royalty)},0))) for name,x in (("random",w),)]
+    row=lambda name,x: dict(name=name,collection=min(x.ix.collections,key=lambda c:c!="cats"),blocks=record(x.told,Index(chain,x.ix.collections,0)))
+    seen=[row("random",w)]
     told=[]; real=V.Chain.block
     def keep(self,*a,**k):
         if self not in told: told.append(self)
         real(self,*a,**k)
-    V.Chain.block=keep; V.story(chain); V.split_cases() if chain=="doge" else None; V.spent_bid_case() if chain=="doge" else None
-    seen+=[dict(name=f"made {i}",blocks=record(x.told,Index(chain,{"cats":dict(members={"cat1i0","cat2i0","cat3i0"},royalty=x.royalty)},0))) for i,x in enumerate(told)]
+    V.Chain.block=keep; V.story(chain); V.split_cases() if chain=="doge" else None; V.spent_bid_case() if chain=="doge" else None; V.offer_case() if chain=="doge" else None
+    seen+=[row(f"made {i}",x) for i,x in enumerate(told)]
     json.dump(dict(royalty=[w.royalty[0].hex(),w.royalty[1]],exclusive_from=U.CHAINS[chain]["exclusive_from"],chains=seen),open(sys.argv[4],"w"),separators=(",",":"))
