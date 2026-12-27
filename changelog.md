@@ -7,6 +7,8 @@
 - **ÐMP becomes UMP**, one protocol for the whole family of chains, Dogecoin included. Nobody but its authors and testers used ÐMP, so there is no second
   format to support. The old version is in [archive/](archive/README.md).
 - **Start height on Dogecoin: 6,516,000** (27 December 2026), for tests with real items. ÐMP ends there. Test networks are open; other chains have none yet.
+- **Every operation run on a real Dogecoin Core**, on a private chain (`tools/regtest_doge.py`).
+- **Several items on one coin:** only those that leave the seller are sold and owe fees.
 - **Closed a loophole:** a worthless item in front of a good one on the same coin hid its royalty and its unpaid fees.
 - **[WHY.md](WHY.md)**: the reason for each decision, what else was considered, and what it costs.
 - **UMP.md stands alone**: item movement, timed asks and auctions are written out in it.

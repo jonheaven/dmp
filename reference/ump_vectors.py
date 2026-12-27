@@ -299,6 +299,25 @@ def bundle_case():
                 shown_with_unpaid_none=len(w.ix.answer("/listings?unpaid=none")[1]["listings"]))
 
 
+def split_cases():
+    """Two items on one coin, and the seller keeps one: only what leaves the seller is sold and owes."""
+    out = []
+    for kept in ("junki0", "cat1i0"):
+        w, s, b = Chain("doge"), U.key_script("p2pkh", SELLER), U.key_script("p2pkh", BUYER)
+        coin_, note, money = w.mint(10**8, s), w.mint(10**7, s), w.mint(2 * 10**9, b)
+        w.block(coin_, note, money, items=[dict(id="junki0", txid=txid(coin_), vout=0, offset=0), dict(id="cat1i0", txid=txid(coin_), vout=0, offset=5 * 10**7)])
+        c, m = w.coin(coin_), w.coin(money)
+        w.block(w.tx([(w.coin(note), SELLER)], [U.tx_out(0, make_ask("doge", c, 10**9))]))
+        a = w.ix.live_ask((c["prev"], 0))
+        halves = [U.tx_out(5 * 10**7, s if kept == i else b) for i in ("junki0", "cat1i0")]
+        t = dict(version=1, locktime=0, ins=[U.tx_in(m["prev"], 0), U.tx_in(c["prev"], 0)], outs=[U.tx_out(10**9, b), U.tx_out(10**9, s)] + halves)
+        finish("doge", t, [m, c], c, a, None)
+        w.block(t)
+        e = [e for e in w.ix.answer("/sales")[1]["events"]]
+        out.append(dict(kept=kept, sold=[x["item"] for x in e], unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
+    return out
+
+
 def void_cases():
     chain, s = "btc", U.key_script("p2tr", SELLER)
     item = coin("void item", 546, s)
@@ -340,7 +359,7 @@ def gen():
                          sales=[dict(name=n, ok=ok, txid=shown(txid(t))) for n, t, _, ok in sales])
     amounts = [0, 1, 546, 2**28 - 1, 2_684_354_600, 420_690_000_000, 10**18]
     return dict(spec="UMP.md (draft)", note="Test keys are 11 to 16. tools/ump-consensus runs each sale through node code.",
-                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), start=start_cases(), bundle=bundle_case(), chains=chains,
+                amounts=[[str(a), U.pack32(a), str(U.amount32(U.pack32(a)))] for a in amounts], void=void_cases(), start=start_cases(), bundle=bundle_case(), split=split_cases(), chains=chains,
                 stories={c: story(c)[1] for c in ("doge", "btc", "lky", "wjk", "kot")})
 
 
@@ -349,7 +368,7 @@ def main(argv):
         json.dump(gen(), open(argv[2], "w", encoding="utf-8", newline="\n"), indent=1); return 0
     if len(argv) == 3 and argv[1] == "check":
         want, got = json.load(open(argv[2], encoding="utf-8")), json.loads(json.dumps(gen()))
-        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void", "start", "bundle")]
+        rows = [(f"{a} {b}", want[a][b] == got[a][b]) for a in ("chains", "stories") for b in want[a]] + [(k, want[k] == got[k]) for k in ("amounts", "void", "start", "bundle", "split")]
         for name, ok in rows:
             if not ok: print("DIFFERS:", name)
         print(f"{sum(ok for _, ok in rows)}/{len(rows)} groups ok"); return 0 if all(ok for _, ok in rows) else 1

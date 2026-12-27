@@ -88,10 +88,10 @@ class Index:
         c = self.collection(item)
         return self.collections[c]["royalty"] if c else None
 
-    def owing(self, coin):
-        """(item, royalty): of everything on the coin, the one with the highest royalty, so that a worthless item in front of
+    def owing(self, coin, sold=None):
+        """(item, royalty): of everything on the coin (or of what was sold from it), the one with the highest royalty, so that a worthless item in front of
         a good one hides nothing (UMP.md §8). The first by name order when equal."""
-        rows = [i for _, _, i in sorted((o, age, i) for age, i, o in self.at[coin])]
+        rows = [i for _, _, i in sorted((o, age, i) for age, i, o in self.at[coin] if sold is None or i in sold)]
         best = max(rows, key=lambda i: (self.royalty(i) or (b"", 0))[1])
         return best, self.royalty(best)
 
@@ -153,11 +153,13 @@ class Index:
 
     def _sale(self, t, n, c, key, item, landed, spent):
         """What this spend of an item's coin sold it for, or None when it was no sale."""
-        if item not in landed: return None
         x = self.exclusive.get(c["script"])
-        to, pay = t["outs"][landed[item][0]]["script"], U.payout(c["script"], x)
-        if to in (c["script"], pay): return None
-        (owes, roy), venue = self.owing(key), self.venue.get(key)
+        pay = U.payout(c["script"], x)
+        # what leaves the seller is sold; what comes back to them, or is lost to the miner, is not
+        sold = [i for _, _, i in sorted((o, age, i) for age, i, o in self.at[key]) if i in landed and t["outs"][landed[i][0]]["script"] not in (c["script"], pay)]
+        if not sold: return None
+        item, to = sold[0], t["outs"][landed[sold[0]][0]]["script"]
+        (owes, roy), venue = self.owing(key, sold), self.venue.get(key)
         base = dict(item=item, owes=owes, input=n, seller_out=n, seller=pay, buyer=to)
         for a in self.asks.get(key, []):
             if U.ask_filled_by(t, c, a) == n:

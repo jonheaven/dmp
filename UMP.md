@@ -130,7 +130,8 @@ The seller signs input `k` (the item's coin) and output `k` (`net` to `pay_to`, 
 **The price is the lowest one the seller has signed for that coin and that can be filled now.** A signature works until the
 coin moves, so a higher one published later changes nothing. To raise a price or cancel, move the item.
 
-**The sale.** Any transaction that spends the coin at input `k`, pays output `k`, and leaves the item with somebody else. The
+**The sale.** Any transaction that spends the coin at input `k`, pays output `k`, and leaves at least one item of the coin with somebody else. The items that leave the
+seller are sold; one that comes back to the seller, or goes to the miner, is not, and owes nothing. The
 usual shape, which keeps the item at the start of its new coin:
 
 ```
@@ -205,7 +206,7 @@ address, keep the script (**without it the item is lost**), show `until` as a da
 - **Royalty**: the address and `royalty_bps` (at most 2,500) of the item's **verified** collection
   ([collection-registry.md](collection-registry.md)). One claimed by anybody else is never owed. The creator
   approves it with a kind 7 order, the same way on every chain.
-- **Several items on one coin**: the royalty is that of the item with the highest `royalty_bps`, the first in the order of §3.1 if equal, and what is left unpaid belongs to that item. A
+- **Several items on one coin**: the royalty is that of the sold item with the highest `royalty_bps`, the first in the order of §3.1 if equal, and what is left unpaid belongs to that item. A
   worthless item in front of a good one hides nothing.
 - **Venue fee**: kind 5, set by the owner for one coin, at most 2,000 bps. The first stands until the coin moves. Not used on exclusive listings, which name their fee.
 
@@ -256,8 +257,10 @@ never makes a sale invalid, never changes an owner, and adds no interest.
 - `tools/ump-consensus` ran **374 signed transactions on 21 networks**, all with the expected result: listings, timed listings, bids and
   exclusive listings for each kind of address, and attempts to cheat each one. 18 of them are judged by Bitcoin Core's consensus library with that chain's rules, the two ARCADE networks by
   ARCADE's own script code. Kotia's 6 are checked by ARCADE's wallet code only, which is not Kotia's node.
+- `tools/regtest_doge.py`: **every operation on a private chain with a real Dogecoin Core 1.14.9** that relays only standard transactions: listings, repricing, cancelling, timed and falling
+  prices, bids, withdrawals, auctions, royalties, venue fees, unpaid fees paid and let go, and exclusive listings. 47 checks, 10 of them things the node must refuse.
 - `tools/fuzz_index.py`: the index was fed 886 blocks of random and hostile transactions on Dogecoin, Bitcoin, Litecoin and Luckycoin: no crash, and taking blocks back and applying them again gave the same state.
-- Not done: a sale on any live network, relay rules of each chain's nodes, a second index written by somebody else.
+- Not done: a sale on any live network, relay rules of the nodes of chains other than Dogecoin, a second index written by somebody else.
 
 ## 12. What still needs work
 
@@ -265,8 +268,8 @@ Before the draft label goes, in this order. Done means shown with a transaction,
 
 | | What | Where it stands |
 | --- | --- | --- |
-| 1 | **A real sale**: ask, fill, bid, exclusive listing, unpaid fee paid | Signatures checked by node code. Nothing sent to a network |
-| 2 | **What nodes relay**, not only accept in a block: fees, sizes, dust, the exclusive script | Not tested. Needs each chain's own node |
+| 1 | **A real sale**: ask, fill, bid, exclusive listing, unpaid fee paid | All of it works on a private Dogecoin chain. Nothing sent to a live network |
+| 2 | **What nodes relay**, not only accept in a block: fees, sizes, dust, the exclusive script | Dogecoin Core 1.14.9: done, except the lowest fee that works. Other chains: needs each one's own node |
 | 3 | **Collections joined to the index** | The approval, the rules and the royalty are tested apart. The index is still *given* the verified collections; it must work them out from the blocks |
 | 4 | **A second index by somebody else**, compared by `digest` at each block | None. Until then a wrong reading of this text could go unseen |
 | 5 | **A wallet** that signs asks, checks everything on the coin, and warns about old signatures | None |

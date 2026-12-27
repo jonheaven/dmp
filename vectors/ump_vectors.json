@@ -180,6 +180,28 @@
   ],
   "shown_with_unpaid_none": 0
  },
+ "split": [
+  {
+   "kept": "junki0",
+   "sold": [
+    "cat1i0"
+   ],
+   "unpaid": {
+    "junki0": "0",
+    "cat1i0": "50000000"
+   }
+  },
+  {
+   "kept": "cat1i0",
+   "sold": [
+    "junki0"
+   ],
+   "unpaid": {
+    "junki0": "0",
+    "cat1i0": "0"
+   }
+  }
+ ],
  "chains": {
   "doge": {
    "orders": [
