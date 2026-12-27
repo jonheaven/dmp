@@ -4,7 +4,7 @@ One open order book format for inscriptions, for every chain that works like Bit
 chain, in that chain's coin: UMP is not a bridge or a swap. It is Jon Heaven's
 [ÐMP](archive/README.md), which was for Dogecoin only, adapted to the whole family.
 
-**Status:** draft, 2026-12-26. Nothing here is live yet: on Dogecoin it starts at block 6,569,420 (§2). It takes
+**Status:** draft, 2026-12-26. No sale has been made with it yet. On Dogecoin it starts at block 6,516,000, for testing (§2). It takes
 the place of ÐMP on Dogecoin too; ÐMP's own orders (version 1) are not UMP orders.
 
 **In short.** A seller signs "this coin in, this much paid to me" and puts the signature on the chain in one 80-byte
@@ -60,11 +60,12 @@ SegWit, multisig) is moved to one of these first.
 
 | | Starts at block |
 | --- | --- |
-| Dogecoin | **6,569,420**, about 2 February 2027 |
+| Dogecoin | **6,516,000**, 27 December 2026 |
 | Test networks | 0: try it now |
 | The others | not set. Whoever brings UMP to a chain proposes a height once a wallet and an index there are ready |
 
-Until a chain's height is reached, its rules can still change. A height can be moved later if testing isn't done, never earlier, and not once it has passed.
+**While this is a draft, Dogecoin is a test with real items.** If a rule has to change, a new and later start height is set and everything before it stops counting: list again.
+Use cheap items. Once the draft label is gone, the height and the rules stay.
 A start height decides what an index shows. It can't stop a signature: from the moment it is public, anybody can use it (§10).
 
 ## 3. Orders
@@ -260,7 +261,7 @@ never makes a sale invalid, never changes an owner, and adds no interest.
 
 ## 12. What still needs work
 
-Before block 6,569,420, in this order. Done means shown with a transaction, a test or a second program, not only written down.
+Before the draft label goes, in this order. Done means shown with a transaction, a test or a second program, not only written down.
 
 | | What | Where it stands |
 | --- | --- | --- |

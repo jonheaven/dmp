@@ -4,7 +4,7 @@
   "doge": {
    "name": "Dogecoin",
    "network": "main",
-   "starts": 6569420,
+   "starts": 6516000,
    "p2pkh": 30,
    "p2sh": [
     22

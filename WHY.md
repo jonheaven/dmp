@@ -181,8 +181,8 @@ real sales are happening.
 
 ### Why a start height?
 
-So that the rules can still be fixed while people test, with no early orders left over that mean something else later. Everybody's book also starts empty at the same block, and
-ÐMP ends there. **The cost:** nobody can list on Dogecoin before it. Other chains have none yet, because a date without a wallet and an index means nothing.
+Everybody's book starts empty at the same block, and ÐMP ends there. While UMP is a draft it also lets us fix a rule: set a later height, and no test order is left over that
+means something else. It started at once on Dogecoin because only sales on the real network show whether it works. **The cost:** a tester may have to list again. Other chains have none yet, because a date without a wallet and an index means nothing.
 
 ### Why drop ÐMP instead of supporting both?
 

@@ -1,5 +1,5 @@
 > **This is history. Don't build on it.** ÐMP became [UMP](../README.md): the same idea and the same author, on every chain that works like Bitcoin,
-> Dogecoin included. **ÐMP is abandoned:** from Dogecoin block 6,569,420 markets and indexes should show only UMP, and nobody should make new
+> Dogecoin included. **ÐMP is abandoned:** from Dogecoin block 6,516,000 markets and indexes should show only UMP, and nobody should make new
 > ÐMP listings now. Everything in this folder is as it was on 26 December 2026. Statements like "canonical" and "default" below were true of ÐMP then.
 >
 > The repo's notes list four old test listings on Dogecoin. Two of them, for 420 and 42 DOGE, must not be bought: the buyer pays and the item goes back to
