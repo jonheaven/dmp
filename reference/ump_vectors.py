@@ -327,12 +327,13 @@ def split_cases():
         c, m = w.coin(coin_), w.coin(money)
         w.block(w.tx([(w.coin(note), SELLER)], [U.tx_out(0, make_ask("doge", c, 10**9))]))
         a = w.ix.live_ask((c["prev"], 0))
+        shown_in = [r["item"] for r in w.ix.answer("/market/cats")[1]["listings"]]   # named by the junk, listed with the cats too
         halves = [U.tx_out(5 * 10**7, s if kept == i else b) for i in ("junki0", "cat1i0")]
         t = dict(version=1, locktime=0, ins=[U.tx_in(m["prev"], 0), U.tx_in(c["prev"], 0)], outs=[U.tx_out(10**9, b), U.tx_out(10**9, s)] + halves)
         finish("doge", t, [m, c], c, a, None)
         w.block(t)
         e = [e for e in w.ix.answer("/sales")[1]["events"]]
-        out.append(dict(kept=kept, sold=[x["items"] for x in e], found=len(w.ix.answer("/sales?item=cat1i0")[1]["events"]), unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
+        out.append(dict(kept=kept, listed_with_cats=shown_in, sold=[x["items"] for x in e], found=len(w.ix.answer("/sales?item=cat1i0")[1]["events"]), unpaid={i: w.ix.answer("/unpaid/" + i)[1]["total"] for i in ("junki0", "cat1i0")}))
     return out
 
 

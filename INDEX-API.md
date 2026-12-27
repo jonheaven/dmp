@@ -35,7 +35,7 @@ only what it names.
 | --- | --- |
 | `GET /status` | height, block, number listed, `digest` of the whole book, `starts` (first block whose orders count) and `open` (whether it is reached) |
 | `GET /market`, `/market/{collection}` | `limit`, `after`, `unpaid=none` |
-| `GET /listings` | `collection`, `seller`, `unpaid=none`, `limit`, `after`. Cheapest first |
+| `GET /listings` | `collection`, `seller`, `unpaid=none`, `limit`, `after`. Cheapest first. A coin with several items is listed once, and in the collection of each |
 | `GET /listing/{id}` | 404 when not listed |
 | `POST /items` | `{"ids": [...]}`, 1 to 500 |
 | `GET /item/{id}` | |

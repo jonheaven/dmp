@@ -6,7 +6,7 @@ import os,sys,random,time,copy,traceback,json
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","reference"))
 import ump as U, ump_vectors as V
 seed=int(sys.argv[1]); chain=sys.argv[2]; R=random.Random(seed); most=int(sys.argv[3][:-1]) if len(sys.argv)>4 else 0; end=time.time()+(600 if most else int(sys.argv[3]) if len(sys.argv)>3 else 25)
-PATHS=("/status","/market","/listings?limit=7","/listings?unpaid=none","/auctions","/bids","/unpaid","/activity?limit=500","/sales?limit=3",*(f"/{p}/cat{i}i0" for i in range(1,7) for p in ("item","bids")))
+PATHS=("/status","/market","/listings?limit=7","/listings?unpaid=none","/listings?collection=cats","/auctions","/bids","/unpaid","/activity?limit=500","/sales?limit=3",*(f"/{p}/cat{i}i0" for i in range(1,7) for p in ("item","bids")))
 def record(told,ix):
     """The blocks, and after each the answers that changed (without the head: chain, height, block)."""
     out,old=[],{}

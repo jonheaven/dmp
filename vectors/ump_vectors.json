@@ -183,6 +183,9 @@
  "split": [
   {
    "kept": "junki0",
+   "listed_with_cats": [
+    "junki0"
+   ],
    "sold": [
     [
      "cat1i0"
@@ -196,6 +199,9 @@
   },
   {
    "kept": "cat1i0",
+   "listed_with_cats": [
+    "junki0"
+   ],
    "sold": [
     [
      "junki0"
@@ -209,6 +215,9 @@
   },
   {
    "kept": null,
+   "listed_with_cats": [
+    "junki0"
+   ],
    "sold": [
     [
      "junki0",

@@ -344,7 +344,7 @@ class Index:
 
     def _listings(self, q):
         rows = self.listed()
-        if "collection" in q: rows = [r for r in rows if self.collection(r[1]) == q["collection"]]
+        if "collection" in q: rows = [r for r in rows if any(self.collection(i) == q["collection"] for _, i, _ in self.at[r[2]])]   # all of the coin is for sale
         if "seller" in q: rows = [r for r in rows if self._addr(self.live_ask(r[2])["pay_to"]) == q["seller"]]
         if q.get("unpaid") == "none": rows = [r for r in rows if not self.unpaid_on(r[2])]
         whole = rows

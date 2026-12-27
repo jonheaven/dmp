@@ -9,7 +9,8 @@
 - **Start height on Dogecoin: 6,516,000** (27 December 2026), for tests with real items. ÐMP ends there. Test networks are open; other chains have none yet.
 - **Every operation run on a real Dogecoin Core**, on a private chain (`tools/regtest_doge.py`).
 - **Auctions:** a bid counts if it verifies when it comes; that its coin is unspent matters only for winning. An index no longer needs every coin of the chain.
-- **Several items on one coin:** only those that leave the seller are sold and owe fees, and a sale names all of them (`items`).
+- **Several items on one coin:** only those that leave the seller are sold and owe fees, and a sale names all of them (`items`). A bundle is listed
+  in the collection of each of its items.
 - **Closed a loophole:** a worthless item in front of a good one on the same coin hid its royalty and its unpaid fees.
 - **[WHY.md](WHY.md)**: the reason for each decision, what else was considered, and what it costs.
 - **UMP.md stands alone**: item movement, timed asks and auctions are written out in it.
