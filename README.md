@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/ump-logo-dark.svg">
+  <img alt="UMP logo" src="brand/ump-logo-light.svg" width="160">
+</picture>
+
 # UMP: UTXO Marketplace Protocol
 
 **Created by Jon Heaven. Born on Dogecoin, and being proven there first. Open to every chain like it.**

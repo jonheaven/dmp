@@ -4,6 +4,7 @@
 
 ## Draft (2026-12-26)
 
+- **Logo** (2 January 2027), in [brand/](brand/README.md).
 - **Orders are version 1** (`d2 1k`). ÐMP never launched, so this is still its first version. Draft orders written as `d2 2k` don't count.
 - **Offers on a whole collection** (UMP.md §6.1): the new kind 8, a 41-byte notice that one coin stands behind bids on many items, so every market can show it. New call `/offers`.
 - **ÐMP becomes UMP**, one protocol for the whole family of chains, Dogecoin included. Nobody but its authors and testers used ÐMP, so there is no second
