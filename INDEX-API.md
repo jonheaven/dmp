@@ -51,7 +51,8 @@ only what it names.
 - **Every answer** starts with `chain`, `height` and `block`: the block it is true for.
 - **Amounts are strings** of base units (satoshi, koinu). They can be bigger than JavaScript's safe numbers.
 - **Pages.** Pass `next` back as `after`. `limit` is 50 (100 for events), at most 500. `next` is null on the last page of listings; events
-  always give a cursor, and `more` says whether to ask again now.
+  always give a cursor, and `more` says whether to ask again now. When nothing matched and no `after` was sent, it is `{height}:999999`:
+  everything up to that block was read.
 - **Caching.** The ETag is the tip's hash. Send `If-None-Match` and get an empty 304 until there is a new block.
 - **Errors** are 400, 404 or 413 with `{"error": "…"}`.
 - **Web pages** on any site may call it, no key needed. An index MUST answer `OPTIONS` (browsers ask before `POST /items` and

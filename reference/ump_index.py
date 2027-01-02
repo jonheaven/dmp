@@ -430,11 +430,13 @@ class Index:
                 return 200, dict(head, unpaid=rows[:MOST_ROWS], total=str(sum(int(r["left"]) for r in rows)))
             if what in ("activity", "sales"):
                 h, _, n = q.get("after", "").partition(":")
-                at = (int(h), int(n or 0)) if h else (int(q.get("from_block", 0)), -1)
+                start = int(q.get("from_block", 0))
+                at = (int(h), int(n or 0)) if h else (start, -1)
                 rows = [e for e in self.events if (e["height"], e["n"]) > at and (what == "activity" or e["event"] == "sale") and self.about(e, q)]
                 page = rows[:max(1, min(int(q.get("limit", 100)), MOST_ROWS))]
-                return 200, dict(head, events=[self.event_row(e) for e in page],
-                                 next=f"{page[-1]['height']}:{page[-1]['n']}" if page else q.get("after"), more=len(rows) > len(page))
+                # always a cursor: with no rows and none given, everything up to the tip was read
+                seen = f"{page[-1]['height']}:{page[-1]['n']}" if page else q.get("after") or f"{max(tip['height'], start - 1)}:999999"
+                return 200, dict(head, events=[self.event_row(e) for e in page], next=seen, more=len(rows) > len(page))
             if what == "block" and one:
                 b = next((b for b in self.blocks if b["height"] == int(one)), None)
                 return (200, dict(head, **{"at": b["height"], "hash": b["hash"]})) if b else (404, dict(head, error="no such block here"))
